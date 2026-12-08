@@ -60,6 +60,37 @@
       return this.me;
     },
 
+    async changePassword(current, next) {
+      if (this.mode === 'demo') throw err('تغيير كلمة المرور متاح على النسخة المربوطة بقاعدة البيانات.');
+      if (!this.sb) throw err('لا يوجد اتصال بقاعدة البيانات.');
+      const email = (this.me && this.me.email) || '';
+      const re = await this.sb.auth.signInWithPassword({ email: email, password: current });
+      if (re.error) {
+        const m = (re.error.message || '').toLowerCase();
+        if (m.indexOf('invalid') >= 0) throw err('كلمة المرور الحالية غير صحيحة.');
+        throw err('تعذّر التحقق من كلمة المرور الحالية: ' + re.error.message);
+      }
+      const up = await this.sb.auth.updateUser({ password: next });
+      if (up.error) throw err('تعذّر تغيير كلمة المرور: ' + up.error.message);
+      return true;
+    },
+
+    async updatePassword(next) {
+      if (!this.sb) throw err('لا يوجد اتصال بقاعدة البيانات.');
+      const up = await this.sb.auth.updateUser({ password: next });
+      if (up.error) throw err('تعذّر تعيين كلمة المرور: ' + up.error.message);
+      return true;
+    },
+
+    async resetPassword(email) {
+      if (this.mode === 'demo') throw err('استعادة كلمة المرور متاحة على النسخة المربوطة بقاعدة البيانات.');
+      if (!this.sb) throw err('لا يوجد اتصال بقاعدة البيانات.');
+      const redirectTo = location.origin + location.pathname;
+      const r = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: redirectTo });
+      if (r.error) throw err('تعذّر إرسال لينك الاستعادة: ' + r.error.message);
+      return true;
+    },
+
     async signOut() {
       if (this.mode === 'demo') { this._demo = null; return; }
       if (this.sb) await this.sb.auth.signOut();

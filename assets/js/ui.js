@@ -122,21 +122,34 @@
         this.esc(o.label) + '</option>').join('') + '</select>';
     },
 
-    /* أيقونات SVG بدل الإيموجي (تظهر بنفس الشكل على كل الأجهزة) */
+    /* أيقونات SVG موحّدة (خط 1.7 · مقاس 18 افتراضيًا) */
     icon(name, cls) {
-      const paths = {
-        chart: '<path d="M4 19V11M10 19V6M16 19v-5M21 19H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-        users: '<circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 19c0-3 2.7-4.6 6-4.6s6 1.6 6 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16.5 5.6a3 3 0 0 1 0 5.4M18 14.6c2 .7 3 2.1 3 4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-        check: '<path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-        gear: '<circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-        search: '<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
-        calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-        clipboard: '<rect x="5" y="4" width="14" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5h6v2.5H9z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 11h6M9 15h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
-        alert: '<path d="M12 4l8.5 15H3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-        logout: '<path d="M15 5H6.5A2.5 2.5 0 0 0 4 7.5v9A2.5 2.5 0 0 0 6.5 19H15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 12h9M18 8.5l3.5 3.5L18 15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
-        trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 5.5H5.5V8a3 3 0 0 0 3 3M16 5.5h2.5V8a3 3 0 0 1-3 3M12 13v4M9 20h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'
+      const P = {
+        chart: '<path d="M4 19V10M10 19V5M16 19v-6M21 19H3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+        users: '<circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 19c0-3 2.6-4.6 5.8-4.6s5.8 1.6 5.8 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.6 5.6a3 3 0 0 1 0 5.2M18.2 14.7c1.8.7 2.6 2 2.6 4.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+        clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9.2 4.5h5.6v2.4H9.2z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.8 11.5h6.4M8.8 15.2h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+        check: '<path d="M20 6.5L9.2 17.3l-5-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+        'check-circle': '<circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8.4 12.2l2.6 2.6 4.7-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        settings: '<circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 0 1 0-4h.1A1.7 1.7 0 0 0 4.66 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 0 1 0 4h-.1A1.7 1.7 0 0 0 19.4 15z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>',
+        search: '<circle cx="11" cy="11" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.9 15.9L20.5 20.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+        calendar: '<rect x="3.6" y="5.2" width="16.8" height="15" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.6 10h16.8M8.4 3.4v3.6M15.6 3.4v3.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+        alert: '<path d="M12 4.2l8.4 14.8H3.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+        logout: '<path d="M14.6 5H6.8A2.8 2.8 0 0 0 4 7.8v8.4A2.8 2.8 0 0 0 6.8 19h7.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M17.5 12H10M14.6 8.6l3.4 3.4-3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+        trophy: '<path d="M8 4.5h8v4.6a4 4 0 0 1-8 0z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 5.6H5.4v2.2a3 3 0 0 0 2.8 3M16 5.6h2.6v2.2a3 3 0 0 1-2.8 3M12 13.2v3.6M9 19.5h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+        plus: '<path d="M12 5.2v13.6M5.2 12h13.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+        edit: '<path d="M12.5 20H21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M16.6 3.6a2.1 2.1 0 0 1 3 3L7.4 18.8l-4 1 1-4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+        trash: '<path d="M3.5 6.5h17M8.5 6.5V4.2h7v2.3M6.2 6.5l.9 13.3h9.8l.9-13.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+        x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+        chevron: '<path d="M6.5 9.5l5.5 5.5 5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        back: '<path d="M4.5 12h15M13.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+        lock: '<rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+        mail: '<rect x="3.4" y="5.4" width="17.2" height="13.2" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 7l8.2 5.6L20.2 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+        filter: '<path d="M3.6 5.5h16.8l-6.6 7.7v5.6l-3.6-1.9v-3.7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>',
+        percent: '<path d="M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.4" cy="7.4" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16.6" cy="16.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+        star: '<path d="M12 4.4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 10l5.4-.8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
+        book: '<path d="M4.5 5.4A2.4 2.4 0 0 1 6.9 3H19.5v15.4H6.9a2.4 2.4 0 0 0-2.4 2.4z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.4 7.6h7.4M8.4 11h5.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'
       };
-      return '<svg class="ico-svg ' + (cls || '') + '" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">' + (paths[name] || paths.chart) + '</svg>';
+      return '<svg class="ico-svg ' + (cls || '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (P[name] || P.chart) + '</svg>';
     },
 
     bar(pct) {

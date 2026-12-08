@@ -11,6 +11,7 @@
     data: null,
     periodId: null,
     route: { name: 'dashboard', params: {} },
+    recovery: false,
     search: '',
     statusFilter: 'all',
     focusSearch: false,
@@ -83,6 +84,7 @@
     const demo = Store.mode === 'demo';
     const me = (Store.me && Store.me.email) || '';
     const current = NAV.find((n) => n.key === activeKey()) || NAV[0];
+    const pageTitle = (window.Views && Views.lastTitle && Views.lastTitle()) || current.label;
 
     return (demo ? '<div class="demo-strip">وضع العرض التجريبي — البيانات المعروضة تجريبية ولا تُحفظ ولا تُرسل لقاعدة البيانات</div>' : '') +
       '<div class="shell">' +
@@ -96,9 +98,9 @@
       '<div class="mt8">نسخة الأساس 0.1</div>' +
       '</div></aside>' +
       '<div class="main">' +
-      '<div class="topbar"><div><div class="topbar-title">' + esc(academy) + '</div>' +
-      '<div class="topbar-sub">متابعة جودة المعلمين</div></div>' +
-      '<button class="btn sm ghost" data-action="logout">' + (demo ? 'خروج' : 'خروج') + '</button></div>' +
+      '<div class="topbar"><div><div class="topbar-title">' + esc(pageTitle) + '</div>' +
+      '<div class="topbar-sub">' + esc(academy) + '</div></div>' +
+      '<button class="iconbtn" data-action="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">' + U.icon('logout') + '</button></div>' +
       '<div class="content" id="content">' + content + '</div>' +
       '</div></div>' +
       '<nav class="bottomnav">' + navItems('bn') + '</nav>';
@@ -116,9 +118,9 @@
       '<div><div class="auth-h">قيّم أداء معلميك بميزان واضح</div>' +
       '<div class="auth-p">بنود التقييم تُدار من الإعدادات، والنتائج والترتيب يتحدثان تلقائيًا لكل فترة.</div>' +
       '<div class="auth-points">' +
-      '<div class="auth-point"><i>●</i><span>ملف كامل لكل معلم وبياناته</span></div>' +
-      '<div class="auth-point"><i>●</i><span>بنود وأوزان قابلة للتعديل بدون كود</span></div>' +
-      '<div class="auth-point"><i>●</i><span>داشبورد بالنتيجة الكلية وترتيب المعلمين</span></div>' +
+      '<div class="auth-point">' + U.icon('users', 's16') + '<span>ملف كامل لكل معلم وبياناته</span></div>' +
+      '<div class="auth-point">' + U.icon('clipboard', 's16') + '<span>بنود وأوزان قابلة للتعديل بدون كود</span></div>' +
+      '<div class="auth-point">' + U.icon('trophy', 's16') + '<span>داشبورد بالنتيجة الكلية وترتيب المعلمين</span></div>' +
       '</div></div>' +
       '<div class="small" style="color:#7E97AF">نسخة الأساس 0.1</div>' +
       '</div>' +
@@ -129,11 +131,36 @@
       '<form id="login-form">' +
       '<div class="field"><label>البريد الإلكتروني</label><input class="input" name="email" type="email" autocomplete="username" placeholder="name@example.com" required></div>' +
       '<div class="field"><label>كلمة المرور</label><input class="input" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required></div>' +
-      '<button class="btn block" type="submit">دخول</button>' +
+      '<div class="row" style="justify-content:flex-end;margin:-2px 0 12px">' +
+      '<button class="linkbtn" type="button" data-action="forgot">نسيت كلمة المرور؟</button></div>' +
+      '<button class="btn block" type="submit">' + U.icon('lock') + 'دخول</button>' +
       '</form>' +
       '<div class="auth-sep">أو</div>' +
-      '<button class="btn ghost block" data-action="demo">عرض تجريبي ببيانات وهمية</button>' +
+      '<button class="btn ghost block" data-action="demo">' + U.icon('chart') + 'عرض تجريبي ببيانات وهمية</button>' +
       '<div class="small muted mt16">العرض التجريبي يعمل بدون قاعدة بيانات، ولا يُحفظ فيه أي شيء.</div>' +
+      '</div></div></div>';
+  }
+
+  function renderRecovery(message) {
+    document.getElementById('app').className = '';
+    document.getElementById('app').innerHTML =
+      '<div class="auth">' +
+      '<div class="auth-side">' +
+      '<div class="auth-brand"><div class="brand-mark">جودة</div><div><div class="brand-name" style="color:#fff">متابعة جودة المعلمين</div>' +
+      '<div class="brand-sub">أكاديمية تحفيظ القرآن</div></div></div>' +
+      '<div><div class="auth-h">اختار كلمة مرور جديدة</div>' +
+      '<div class="auth-p">اكتب كلمة المرور الجديدة مرتين، وهتدخل على حسابك على طول.</div></div>' +
+      '<div class="small" style="color:#7E97AF">نسخة الأساس 0.1</div>' +
+      '</div>' +
+      '<div class="auth-form"><div class="auth-card">' +
+      '<h2>كلمة مرور جديدة</h2><div class="sub">لينك الاستعادة صالح لمرة واحدة</div>' +
+      (message ? '<div class="alert danger">' + esc(message) + '</div>' : '') +
+      '<form id="recovery-form" autocomplete="off">' +
+      '<div class="field"><label>كلمة المرور الجديدة</label><input class="input" name="next" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل"></div>' +
+      '<div class="field"><label>تأكيد كلمة المرور</label><input class="input" name="confirm" type="password" autocomplete="new-password" minlength="8" required placeholder="اكتبها مرة تانية"></div>' +
+      '<div id="recovery-msg"></div>' +
+      '<button class="btn block" type="submit">' + U.icon('check') + 'تعيين كلمة المرور</button>' +
+      '</form>' +
       '</div></div></div>';
   }
 
@@ -161,6 +188,7 @@
 
   function render() {
     if (S.booting) return;
+    if (S.recovery) { renderRecovery(); return; }
     if (!S.data) { renderAuth(); return; }
     S.route = parseHash();
     document.getElementById('app').className = '';
@@ -347,6 +375,20 @@
       return;
     }
 
+    if (a === 'forgot') {
+      const emailEl = document.querySelector('#login-form input[name="email"]');
+      const pre = (emailEl && emailEl.value ? emailEl.value : '').trim();
+      U.modal({
+        title: 'استعادة كلمة المرور',
+        body: '<form id="forgot-form">' +
+          U.field('البريد الإلكتروني', U.input('email', pre, 'type="email" required placeholder="name@example.com"')) +
+          '<div class="small muted">هنبعت لينك لإعادة تعيين كلمة المرور على الإيميل ده لو مسجل عندنا.</div></form>',
+        footer: '<button class="btn" type="submit" form="forgot-form">إرسال اللينك</button>' +
+          '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+      });
+      return;
+    }
+
     if (a === 'logout') {
       await Store.signOut();
       S.data = null; S.search = ''; S.statusFilter = 'all';
@@ -478,6 +520,76 @@
       return;
     }
 
+    if (form.id === 'forgot-form') {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const email = String(fd.get('email') || '').trim();
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await Store.resetPassword(email);
+        U.closeModal();
+        U.toast('لو الإيميل مسجل عندنا، لينك الاستعادة في الطريق', 'ok');
+      } catch (err) {
+        U.toast(err.message || 'تعذّر إرسال اللينك', 'err');
+        if (btn) btn.disabled = false;
+      }
+      return;
+    }
+
+    if (form.id === 'password-form') {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const current = String(fd.get('current') || '');
+      const next = String(fd.get('next') || '');
+      const confirm = String(fd.get('confirm') || '');
+      const box = document.getElementById('password-msg');
+      const show = (text, cls) => {
+        if (box) box.innerHTML = '<div class="alert ' + cls + '">' + U.icon(cls === 'ok' ? 'check-circle' : 'alert') + '<span>' + esc(text) + '</span></div>';
+      };
+      if (next.length < 8) { show('كلمة المرور الجديدة لازم 8 أحرف على الأقل.', 'warn'); return; }
+      if (next !== confirm) { show('التأكيد مش مطابق لكلمة المرور الجديدة.', 'warn'); return; }
+      if (next === current) { show('اختار كلمة مرور مختلفة عن الحالية.', 'warn'); return; }
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await Store.changePassword(current, next);
+        form.reset();
+        show('تم تغيير كلمة المرور، وإنت لسه داخل بالجلسة الحالية.', 'ok');
+        U.toast('تم تغيير كلمة المرور', 'ok');
+      } catch (err) {
+        show(err.message || 'تعذّر تغيير كلمة المرور', 'danger');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+      return;
+    }
+
+    if (form.id === 'recovery-form') {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const next = String(fd.get('next') || '');
+      const confirm = String(fd.get('confirm') || '');
+      const box = document.getElementById('recovery-msg');
+      const show = (text, cls) => {
+        if (box) box.innerHTML = '<div class="alert ' + cls + '">' + U.icon(cls === 'ok' ? 'check-circle' : 'alert') + '<span>' + esc(text) + '</span></div>';
+      };
+      if (next.length < 8) { show('كلمة المرور لازم 8 أحرف على الأقل.', 'warn'); return; }
+      if (next !== confirm) { show('التأكيد مش مطابق.', 'warn'); return; }
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      try {
+        await Store.updatePassword(next);
+        S.recovery = false;
+        U.toast('تم تعيين كلمة المرور، أهلاً بيك', 'ok');
+        await refresh();
+      } catch (err) {
+        show(err.message || 'تعذّر تعيين كلمة المرور', 'danger');
+        if (btn) btn.disabled = false;
+      }
+      return;
+    }
+
     if (form.id === 'settings-form') {
       e.preventDefault();
       const fd = new FormData(form);
@@ -511,7 +623,22 @@
       }
       if (Store.isConfigured() && window.supabase) {
         Store.connect();
+        const recoveryLink = /type=recovery/.test(location.hash || '') || /type=recovery/.test(location.search || '');
+        Store.sb.auth.onAuthStateChange((event) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            S.recovery = true;
+            S.data = null;
+            S.booting = false;
+            renderRecovery();
+          }
+        });
         const sess = await Store.session();
+        if (sess && recoveryLink) {
+          S.recovery = true;
+          S.booting = false;
+          renderRecovery();
+          return;
+        }
         if (sess) {
           await loadData();
           S.booting = false;

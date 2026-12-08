@@ -92,20 +92,25 @@
 
   function emptyState(icon, title, sub, action) {
     return '<div class="empty"><div class="e-ico">' + I(icon) + '</div>' +
-      '<div style="font-weight:700;color:#33475B">' + esc(title) + '</div>' +
+      '<div class="empty-title">' + esc(title) + '</div>' +
       (sub ? '<div class="small muted" style="margin-top:4px">' + esc(sub) + '</div>' : '') +
       (action || '') + '</div>';
   }
 
+  let LAST_TITLE = '';
   function head(title, sub, actions) {
+    LAST_TITLE = title;
     return '<div class="page-head"><div><h1 class="page-title">' + esc(title) + '</h1>' +
       (sub ? '<div class="page-sub">' + sub + '</div>' : '') + '</div>' +
       '<div class="page-actions">' + (actions || '') + '</div></div>';
   }
 
-  function kpi(label, value, note, cls) {
-    return '<div class="kpi ' + (cls || '') + '"><div class="kpi-label">' + esc(label) + '</div>' +
-      '<div class="kpi-value">' + value + '</div><div class="kpi-note">' + esc(note) + '</div></div>';
+  function kpi(icon, label, value, note, cls) {
+    return '<div class="kpi ' + (cls || '') + '">' +
+      '<div class="kpi-ico">' + I(icon) + '</div>' +
+      '<div class="kpi-label">' + esc(label) + '</div>' +
+      '<div class="kpi-value">' + value + '</div>' +
+      '<div class="kpi-note">' + esc(note) + '</div></div>';
   }
 
   function footerNote() {
@@ -146,13 +151,13 @@
     const period = (data.periods || []).find((p) => p.id === S.periodId);
 
     const kpis = '<div class="kpis">' +
-      kpi('المعلمون', U.int(g.teachers), 'منهم ' + U.int(g.activeTeachers) + ' على رأس العمل', 'navy') +
-      kpi('تم تقييمهم', U.int(g.evaluated) + ' <small>من ' + U.int(g.teachers) + '</small>',
+      kpi('users', 'المعلمون', U.int(g.teachers), 'منهم ' + U.int(g.activeTeachers) + ' على رأس العمل', 'navy') +
+      kpi('clipboard', 'تم تقييمهم', U.int(g.evaluated) + ' <small>من ' + U.int(g.teachers) + '</small>',
         g.pending ? U.int(g.pending) + ' في انتظار التقييم' : 'اكتمل تقييم الجميع', '') +
-      kpi('متوسط النتيجة', g.avgPct === null ? '—' : U.num(g.avgPct, 1) + ' <small>%</small>',
-        g.avgPct === null ? 'لا توجد تقييمات بعد' : 'لمجموعة المعلمين في هذه الفترة', '') +
-      kpi('الأعلى', g.top ? esc(g.top.teacher.full_name.split(' ').slice(0, 2).join(' ')) : '—',
-        g.top ? U.num(g.top.pct, 1) + '% · ' + scoreLine(g.top.total, g.top.max) : 'لا توجد نتائج', 'warn') +
+      kpi('percent', 'متوسط النتيجة', g.avgPct === null ? '—' : U.num(g.avgPct, 1) + ' <small>%</small>',
+        g.avgPct === null ? 'لا توجد تقييمات بعد' : 'متوسط المجموعة في هذه الفترة', '') +
+      kpi('trophy', 'أعلى نتيجة', g.top ? U.num(g.top.pct, 1) + ' <small>%</small>' : '—',
+        g.top ? g.top.teacher.full_name + ' · ' + scoreLine(g.top.total, g.top.max) : 'لا توجد نتائج', 'warn') +
       '</div>';
 
     let rows;
@@ -189,14 +194,20 @@
 
     return head('لوحة النتائج',
       period ? esc(period.name) + (period.start_date ? ' · ' + U.date(period.start_date) + ' — ' + U.date(period.end_date) : '') : '',
-      '<select class="select" data-action="pick-period" style="min-width:210px">' + periodOptions(data, S.periodId) + '</select>' +
-      '<button class="btn ghost" data-action="go" data-href="#/evaluations">شاشة التقييمات</button>') +
+      '') +
+      '<div class="toolbar">' +
+      '<div class="period-pick">' + I('calendar') +
+      '<select class="select" data-action="pick-period" aria-label="اختيار الفترة">' + periodOptions(data, S.periodId) + '</select></div>' +
+      '<span class="spacer"></span>' +
+      '<button class="btn ghost sm" data-action="go" data-href="#/evaluations">' + I('clipboard') + 'شاشة التقييمات</button>' +
+      '</div>' +
       kpis + podium(r) + pendingNote +
-      '<div class="card mb16"><div class="card-head"><h3>ترتيب المعلمين — من الأعلى للأدنى</h3>' +
+      '<div class="card mb16"><div class="card-head"><h3>' + I('trophy') + 'ترتيب المعلمين — من الأعلى للأدنى</h3>' +
       '<span class="spacer"></span><span class="small muted">' + U.int(r.scored.length) + ' نتيجة</span></div>' +
       '<div class="card-body tight">' + rows + '</div></div>' +
-      '<div class="card"><div class="card-head"><h3>متوسط المجموعة في كل بند</h3></div>' +
-      '<div class="card-body tight">' + critBars + '</div></div>' +
+      '<details class="card crit-card"><summary class="card-head"><h3>' + I('chart') + 'متوسط المجموعة في كل بند</h3>' +
+      '<span class="spacer"></span><span class="small muted">' + U.int(g.critAvg.length) + ' بند</span>' + I('chevron') +
+      '</summary><div class="card-body tight">' + critBars + '</div></details>' +
       footerNote();
   }
 
@@ -222,24 +233,26 @@
         '<div class="list-end">' +
         (sc.pct === null ? '<span class="badge mut">لم يُقيَّم</span>'
           : '<span class="badge ok">' + U.num(sc.pct, 0) + '%</span>') +
-        '<span class="badge ' + U.statusClass(t.status) + '">' + esc(U.statusLabel(t.status)) + '</span>' +
+        '<span class="badge status ' + U.statusClass(t.status) + '">' + esc(U.statusLabel(t.status)) + '</span>' +
         '</div></div>';
     }).join('') + '</div>'
       : emptyState('users', q || st !== 'all' ? 'لا نتائج مطابقة' : 'لا يوجد معلمون بعد',
         q || st !== 'all' ? 'جرّب كلمة بحث أخرى أو غيّر الفلتر.' : 'أضف أول معلم من الزر أعلى الصفحة.',
         q || st !== 'all' ? '' : '<div class="mt16"><button class="btn" data-action="add-teacher">إضافة معلم</button></div>');
 
-    return head('المعلمون', U.int((data.teachers || []).length) + ' معلم مسجّل',
-      '<button class="btn" data-action="add-teacher">+ إضافة معلم</button>') +
-      '<div class="card mb16"><div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+    return head('المعلمون', U.int((data.teachers || []).length) + ' معلم مسجّل', '') +
+      '<div class="toolbar">' +
       '<div class="search-wrap"><span class="s-ico">' + I('search') + '</span>' +
       '<input class="input" data-action="search" placeholder="ابحث بالاسم أو الهاتف أو الفرع…" value="' + esc(S.search || '') + '"></div>' +
-      '<select class="select" data-action="filter-status" style="width:auto">' +
+      '<div class="filter-pick">' + I('filter') +
+      '<select class="select" data-action="filter-status" aria-label="فلترة بالحالة">' +
       ['all', 'active', 'on_leave', 'inactive'].map((v) =>
         '<option value="' + v + '"' + (st === v ? ' selected' : '') + '>' +
-        (v === 'all' ? 'كل الحالات' : U.statusLabel(v)) + '</option>').join('') + '</select>' +
-      '<span class="spacer"></span><span class="small muted">' + U.int(list.length) + ' معروض</span>' +
-      '</div></div>' +
+        (v === 'all' ? 'كل الحالات' : U.statusLabel(v)) + '</option>').join('') + '</select></div>' +
+      '<span class="spacer"></span>' +
+      '<span class="toolbar-note hide-sm">' + U.int(list.length) + ' معروض</span>' +
+      '<button class="btn sm" data-action="add-teacher">' + I('plus') + 'إضافة معلم</button>' +
+      '</div>' +
       '<div class="card"><div class="card-body tight">' + rows + '</div></div>' + footerNote();
   }
 
@@ -276,10 +289,10 @@
     const best = scores.slice().sort((a, b) => b.tot.pct - a.tot.pct)[0];
 
     const kpis = '<div class="kpis">' +
-      kpi('آخر نتيجة', latest ? U.num(latest.tot.pct, 1) + ' <small>%</small>' : '—', latest ? latest.p.name : 'لا يوجد تقييم', '') +
-      kpi('أفضل نتيجة', best ? U.num(best.tot.pct, 1) + ' <small>%</small>' : '—', best ? best.p.name : '—', 'navy') +
-      kpi('عدد التقييمات', U.int(scores.length), 'في كل الفترات', '') +
-      kpi('الحالة', esc(U.statusLabel(t.status)), t.hire_date ? 'منذ ' + U.date(t.hire_date) : '—', 'warn') +
+      kpi('percent', 'آخر نتيجة', latest ? U.num(latest.tot.pct, 1) + ' <small>%</small>' : '—', latest ? latest.p.name : 'لا يوجد تقييم', '') +
+      kpi('star', 'أفضل نتيجة', best ? U.num(best.tot.pct, 1) + ' <small>%</small>' : '—', best ? best.p.name : '—', 'navy') +
+      kpi('clipboard', 'عدد التقييمات', U.int(scores.length), 'في كل الفترات', '') +
+      kpi('users', 'الحالة', esc(U.statusLabel(t.status)), t.hire_date ? 'منذ ' + U.date(t.hire_date) : '—', 'warn') +
       '</div>';
 
     const applicable = applicableCriteria(data, t.id).map((c) => c.id);
@@ -292,9 +305,9 @@
       '<div class="info-item"><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + '</div></div>').join('');
 
     return head(t.full_name, esc(t.job_title || 'معلم') + (t.branch ? ' · ' + esc(t.branch) : ''),
-      '<button class="btn ghost" data-action="go" data-href="#/teachers">رجوع</button>' +
-      '<button class="btn ghost" data-action="edit-teacher" data-id="' + esc(t.id) + '">تعديل البيانات</button>' +
-      '<button class="btn" data-action="open-eval" data-teacher="' + esc(t.id) + '" data-period="' + esc(S.periodId) + '">تقييم الآن</button>') +
+      '<button class="iconbtn" data-action="go" data-href="#/teachers" aria-label="رجوع للمعلمين" title="رجوع">' + I('back') + '</button>' +
+      '<button class="btn ghost" data-action="edit-teacher" data-id="' + esc(t.id) + '">' + I('edit') + 'تعديل البيانات</button>' +
+      '<button class="btn" data-action="open-eval" data-teacher="' + esc(t.id) + '" data-period="' + esc(S.periodId) + '">' + I('clipboard') + 'تقييم الآن</button>') +
       '<div class="card mb16"><div class="card-body"><div class="profile-head">' +
       '<div class="profile-avatar">' + esc(U.initials(t.full_name)) + '</div>' +
       '<div><div style="font-weight:800;font-size:17px">' + esc(t.full_name) + '</div>' +
@@ -307,7 +320,7 @@
         '<div class="row">' + excluded.map((c) => '<span class="chip">' + esc(c.name) + '</span>').join('') + '</div></div>' : '') +
       '</div></div>' +
       kpis +
-      '<div class="card"><div class="card-head"><h3>التقييمات حسب الفترة</h3></div>' +
+      '<div class="card"><div class="card-head"><h3>' + I('calendar') + 'التقييمات حسب الفترة</h3></div>' +
       '<div class="card-body tight">' + rows + '</div></div>' + footerNote();
   }
 
@@ -343,19 +356,24 @@
         (tot.pct === null ? '<span class="small muted">—</span>' :
           '<div class="score-mini"><b>' + U.num(tot.pct, 1) + '%</b>' + U.bar(tot.pct) + '</div>') +
         statusBadge(ev) +
-        '<span class="btn sm ' + (ev ? 'ghost' : '') + '">' + (ev ? 'تعديل' : 'تقييم') + '</span>' +
+        '<span class="btn sm ' + (ev ? 'ghost' : '') + '">' + (ev ? I('edit') + 'تعديل' : I('plus') + 'تقييم') + '</span>' +
         '</div></div>';
     }).join('') + '</div>';
 
-    return head('التقييمات', esc(period.name) + ' · الدرجة القصوى ' + U.num(maxTotal, 0),
-      '<select class="select" data-action="pick-period" style="min-width:210px">' + periodOptions(data, S.periodId) + '</select>') +
-      '<div class="kpis">' +
-      kpi('تم تقييمهم', U.int(done) + ' <small>من ' + U.int(teachers.length) + '</small>', '', '') +
-      kpi('المتبقي', U.int(teachers.length - done), teachers.length - done ? 'افتح المعلم وسجّل درجاته' : 'اكتمل الجميع', 'warn') +
-      kpi('بنود التقييم', U.int(crit.length), 'مجموع الدرجات ' + U.num(maxTotal, 0), 'navy') +
-      kpi('حالة الفترة', esc(U.periodLabel(period.status)), period.end_date ? 'تنتهي ' + U.date(period.end_date) : '', '') +
+    return head('التقييمات', esc(period.name) + ' · الدرجة القصوى ' + U.num(maxTotal, 0), '') +
+      '<div class="toolbar">' +
+      '<div class="period-pick">' + I('calendar') +
+      '<select class="select" data-action="pick-period" aria-label="اختيار الفترة">' + periodOptions(data, S.periodId) + '</select></div>' +
+      '<span class="spacer"></span>' +
+      '<span class="toolbar-note">' + U.int(done) + ' من ' + U.int(teachers.length) + ' تم تقييمهم</span>' +
       '</div>' +
-      '<div class="card"><div class="card-head"><h3>قائمة المعلمين</h3></div><div class="card-body tight">' +
+      '<div class="kpis">' +
+      kpi('check-circle', 'تم تقييمهم', U.int(done) + ' <small>من ' + U.int(teachers.length) + '</small>', '', '') +
+      kpi('alert', 'المتبقي', U.int(teachers.length - done), teachers.length - done ? 'افتح المعلم وسجّل درجاته' : 'اكتمل الجميع', 'warn') +
+      kpi('clipboard', 'بنود التقييم', U.int(crit.length), 'مجموع الدرجات ' + U.num(maxTotal, 0), 'navy') +
+      kpi('calendar', 'حالة الفترة', esc(U.periodLabel(period.status)), period.end_date ? 'تنتهي ' + U.date(period.end_date) : '', '') +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h3>' + I('users') + 'قائمة المعلمين</h3></div><div class="card-body tight">' +
       (teachers.length ? rows : emptyState('users', 'لا يوجد معلمون', 'أضف معلمين أولًا.', '')) +
       '</div></div>' + footerNote();
   }
@@ -386,17 +404,17 @@
     }).join('');
 
     return head('تقييم: ' + t.full_name, esc(p.name),
-      '<button class="btn ghost" data-action="open-teacher" data-id="' + esc(t.id) + '">ملف المعلم</button>' +
-      '<button class="btn ghost" data-action="go" data-href="#/evaluations">رجوع</button>') +
+      '<button class="iconbtn" data-action="go" data-href="#/evaluations" aria-label="رجوع للتقييمات" title="رجوع">' + I('back') + '</button>' +
+      '<button class="btn ghost" data-action="open-teacher" data-id="' + esc(t.id) + '">' + I('users') + 'ملف المعلم</button>') +
       '<form id="eval-form" data-teacher="' + esc(t.id) + '" data-period="' + esc(p.id) + '">' +
-      '<div class="card mb16"><div class="card-head"><h3>الدرجات</h3><span class="spacer"></span>' +
+      '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'الدرجات</h3><span class="spacer"></span>' +
       '<span class="small muted">المجموع ' + U.num(maxTotal, 0) + '</span></div>' +
       '<div class="card-body tight">' + (rows || emptyState('clipboard', 'لا توجد بنود مفعّلة', 'أضف بنود التقييم من الإعدادات.', '')) +
       '<div class="score-summary" id="eval-summary">' +
       '<span>الإجمالي</span><span class="big" data-total>0</span><span class="muted">من ' + U.num(maxTotal, 0) + '</span>' +
       '<span class="spacer"></span><span>النسبة</span><span class="big" data-pct>0%</span></div></div></div>' +
 
-      '<div class="card mb16"><div class="card-head"><h3>بيانات التقييم</h3></div><div class="card-body">' +
+      '<div class="card mb16"><div class="card-head"><h3>' + I('edit') + 'بيانات التقييم</h3></div><div class="card-body">' +
       '<div class="grid2">' +
       U.field('المُقيِّم', U.input('evaluator_name', ev ? ev.evaluator_name : 'الإدارة')) +
       U.field('تاريخ التقييم', U.input('evaluated_at', ev ? ev.evaluated_at : new Date().toISOString().slice(0, 10), 'type="date"')) +
@@ -411,6 +429,28 @@
       '<button class="btn" type="submit" data-save="final">حفظ واعتماد</button>' +
       '<button class="btn ghost" type="submit" data-save="draft">حفظ كمسودة</button>' +
       '</div></div></div></form>' + footerNote();
+  }
+
+  /* بطاقة كلمة المرور (تُستخدم داخل الإعدادات) */
+  function passwordCard() {
+    const st = window.Store || {};
+    const demo = st.mode === 'demo';
+    const me = (st.me && st.me.email) || '';
+    const body = demo
+      ? '<div class="alert info">' + I('alert') + '<span>تغيير كلمة المرور متاح على النسخة المربوطة بقاعدة البيانات. العرض التجريبي لا يحفظ أي حساب.</span></div>'
+      : '<form id="password-form" autocomplete="off">' +
+        U.field('كلمة المرور الحالية', '<input class="input" type="password" name="current" autocomplete="current-password" required placeholder="••••••••">') +
+        '<div class="grid2">' +
+        U.field('كلمة المرور الجديدة', '<input class="input" type="password" name="next" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل">') +
+        U.field('تأكيد كلمة المرور الجديدة', '<input class="input" type="password" name="confirm" autocomplete="new-password" minlength="8" required placeholder="اكتبها مرة تانية">') +
+        '</div>' +
+        '<div class="small muted" style="margin:-2px 0 12px">8 أحرف على الأقل. بعد التغيير تفضل داخل بنفس الجلسة.</div>' +
+        '<div id="password-msg"></div>' +
+        '<div class="form-actions"><button class="btn" type="submit">' + I('lock') + 'تغيير كلمة المرور</button></div>' +
+        '</form>';
+    return '<div class="card mb16"><div class="card-head"><h3>' + I('lock') + 'كلمة المرور</h3>' +
+      '<span class="spacer"></span><span class="small muted">' + esc(me) + '</span></div>' +
+      '<div class="card-body">' + body + '</div></div>';
   }
 
   /* ---------------- الإعدادات ---------------- */
@@ -428,18 +468,22 @@
       '<div class="crit-meta">' + (c.description ? esc(c.description) + ' · ' : '') +
       'الدرجة القصوى ' + U.num(c.max_score, 0) + ' · الوزن ' +
       (totalMax ? U.num((Number(c.max_score) / totalMax) * 100, 0) : '0') + '%</div></div>' +
-      '<button class="linkbtn" data-action="edit-criterion" data-id="' + esc(c.id) + '">تعديل</button>' +
-      '<button class="linkbtn" data-action="delete-criterion" data-id="' + esc(c.id) + '">حذف</button></div>').join('');
+      '<div class="crit-actions">' +
+      '<button class="iconbtn" data-action="edit-criterion" data-id="' + esc(c.id) + '" aria-label="تعديل البند" title="تعديل">' + I('edit') + '</button>' +
+      '<button class="iconbtn danger" data-action="delete-criterion" data-id="' + esc(c.id) + '" aria-label="حذف البند" title="حذف">' + I('trash') + '</button>' +
+      '</div></div>').join('');
 
     const periodRows = periods.map((p) =>
       '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(p.name) + '</div>' +
       '<div class="crit-meta">' + (p.start_date ? U.date(p.start_date) + ' — ' + U.date(p.end_date) : 'بدون تواريخ') +
       ' · ' + esc(U.periodLabel(p.status)) + '</div></div>' +
-      '<button class="linkbtn" data-action="edit-period" data-id="' + esc(p.id) + '">تعديل</button>' +
-      '<button class="linkbtn" data-action="delete-period" data-id="' + esc(p.id) + '">حذف</button></div>').join('');
+      '<div class="crit-actions">' +
+      '<button class="iconbtn" data-action="edit-period" data-id="' + esc(p.id) + '" aria-label="تعديل الفترة" title="تعديل">' + I('edit') + '</button>' +
+      '<button class="iconbtn danger" data-action="delete-period" data-id="' + esc(p.id) + '" aria-label="حذف الفترة" title="حذف">' + I('trash') + '</button>' +
+      '</div></div>').join('');
 
     return head('الإعدادات', 'كل ما هنا قابل للتعديل بدون تعديل الكود', '') +
-      '<div class="card mb16"><div class="card-head"><h3>الإعدادات العامة</h3></div><div class="card-body">' +
+      '<div class="card mb16"><div class="card-head"><h3>' + I('settings') + 'الإعدادات العامة</h3></div><div class="card-body">' +
       '<form id="settings-form">' +
       '<div class="grid2">' +
       U.field('اسم الأكاديمية', U.input('academy_name', s.academy_name || '', 'placeholder="اكتب اسم الأكاديمية"')) +
@@ -452,15 +496,16 @@
       '<div class="form-actions"><button class="btn" type="submit">حفظ الإعدادات</button></div>' +
       '</form></div></div>' +
 
-      '<div class="card mb16"><div class="card-head"><h3>بنود التقييم</h3><span class="spacer"></span>' +
+      passwordCard() +
+      '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'بنود التقييم</h3><span class="spacer"></span>' +
       '<span class="small muted">مجموع الدرجات: ' + U.num(totalMax, 0) + '</span>' +
-      '<button class="btn sm" data-action="add-criterion">+ بند جديد</button></div>' +
+      '<button class="btn sm" data-action="add-criterion">' + I('plus') + 'بند جديد</button></div>' +
       '<div class="card-body tight">' +
       (critRows || emptyState('clipboard', 'لا توجد بنود بعد', 'أضف أول بند تقييم: الاسم + الدرجة القصوى.', '')) +
       '</div></div>' +
 
-      '<div class="card"><div class="card-head"><h3>فترات التقييم</h3><span class="spacer"></span>' +
-      '<button class="btn sm" data-action="add-period">+ فترة جديدة</button></div>' +
+      '<div class="card"><div class="card-head"><h3>' + I('calendar') + 'فترات التقييم</h3><span class="spacer"></span>' +
+      '<button class="btn sm" data-action="add-period">' + I('plus') + 'فترة جديدة</button></div>' +
       '<div class="card-body tight">' +
       (periodRows || emptyState('calendar', 'لا توجد فترات', 'الفترة هي الإطار الزمني للتقييم.', '')) +
       '</div></div>' + footerNote();
@@ -473,6 +518,7 @@
     evaluations: evaluations,
     evaluationForm: evaluationForm,
     settings: settings,
+    lastTitle: () => LAST_TITLE,
     helpers: { activeCriteria: activeCriteria, applicableCriteria: applicableCriteria, findEval: findEval, totalsOf: totalsOf, ranking: ranking, groupStats: groupStats }
   };
 })();
