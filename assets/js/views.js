@@ -124,7 +124,8 @@
   function podium(r) {
     if (!r.scored.length) return '';
     const top = r.scored.slice(0, 3);
-    return '<div class="podium">' + top.map((row, i) =>
+    return '<div class="podium-label">' + I('crown') + 'أعلى 3</div>' +
+      '<div class="podium">' + top.map((row, i) =>
       '<div class="podium-card p' + (i + 1) + '" data-action="open-teacher" data-id="' + esc(row.teacher.id) + '">' +
       '<div class="podium-head"><div class="podium-avatar">' + esc(U.initials(row.teacher.full_name)) + '</div>' +
       '<span class="podium-medal">' + (i + 1) + '</span></div>' +
