@@ -1,0 +1,463 @@
+/* ============================================================
+   الحسابات المشتركة + شاشات العرض
+   ============================================================ */
+(function () {
+  const U = window.UI;
+  const esc = U.esc;
+  const I = (n) => U.icon(n);
+
+  /* ---------------- حسابات ---------------- */
+  function activeCriteria(data) {
+    return (data.criteria || []).filter((c) => c.is_active !== false)
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  }
+
+  function findEval(data, teacherId, periodId) {
+    return (data.evaluations || []).find((e) => e.teacher_id === teacherId && e.period_id === periodId) || null;
+  }
+
+  function totalsOf(data, ev) {
+    if (!ev) return { total: 0, max: 0, pct: null };
+    let total = 0, max = 0;
+    (ev.scores || []).forEach((s) => {
+      const c = (data.criteria || []).find((x) => x.id === s.criterion_id);
+      if (!c) return;
+      total += Number(s.score) || 0;
+      max += Number(c.max_score) || 0;
+    });
+    return { total: total, max: max, pct: max > 0 ? (total / max) * 100 : null };
+  }
+
+  function scoreOf(data, teacherId, periodId) {
+    return totalsOf(data, findEval(data, teacherId, periodId));
+  }
+
+  function ranking(data, periodId) {
+    const rows = (data.teachers || []).map((t) => {
+      const ev = findEval(data, t.id, periodId);
+      const tot = totalsOf(data, ev);
+      return { teacher: t, ev: ev, total: tot.total, max: tot.max, pct: tot.pct };
+    });
+    const scored = rows.filter((r) => r.pct !== null)
+      .sort((a, b) => b.pct - a.pct || a.teacher.full_name.localeCompare(b.teacher.full_name, 'ar'));
+    scored.forEach((r, i) => { r.rank = i + 1; });
+    const pending = rows.filter((r) => r.pct === null)
+      .sort((a, b) => a.teacher.full_name.localeCompare(b.teacher.full_name, 'ar'));
+    return { scored: scored, pending: pending, all: scored.concat(pending) };
+  }
+
+  function groupStats(data, periodId) {
+    const r = ranking(data, periodId);
+    const avg = r.scored.length ? r.scored.reduce((a, x) => a + x.pct, 0) / r.scored.length : null;
+    const critAvg = activeCriteria(data).map((c) => {
+      let sum = 0, n = 0;
+      r.scored.forEach((row) => {
+        const s = (row.ev.scores || []).find((x) => x.criterion_id === c.id);
+        if (s) { sum += Number(s.score) || 0; n++; }
+      });
+      return { criterion: c, avgPct: n ? (sum / (n * Number(c.max_score))) * 100 : null, count: n };
+    });
+    return {
+      teachers: (data.teachers || []).length,
+      activeTeachers: (data.teachers || []).filter((t) => t.status === 'active').length,
+      evaluated: r.scored.length,
+      pending: r.pending.length,
+      avgPct: avg,
+      top: r.scored[0] || null,
+      critAvg: critAvg
+    };
+  }
+
+  function periodOptions(data, selected) {
+    return (data.periods || []).map((p) =>
+      '<option value="' + esc(p.id) + '"' + (p.id === selected ? ' selected' : '') + '>' +
+      esc(p.name) + (p.status === 'open' ? ' — مفتوحة' : '') + '</option>').join('');
+  }
+
+  function statusBadge(ev) {
+    if (!ev) return '<span class="badge mut">لم يُقيَّم</span>';
+    if (ev.status === 'final') return '<span class="badge ok">معتمد</span>';
+    return '<span class="badge warn">مسودة</span>';
+  }
+
+  function emptyState(icon, title, sub, action) {
+    return '<div class="empty"><div class="e-ico">' + I(icon) + '</div>' +
+      '<div style="font-weight:700;color:#33475B">' + esc(title) + '</div>' +
+      (sub ? '<div class="small muted" style="margin-top:4px">' + esc(sub) + '</div>' : '') +
+      (action || '') + '</div>';
+  }
+
+  function head(title, sub, actions) {
+    return '<div class="page-head"><div><h1 class="page-title">' + esc(title) + '</h1>' +
+      (sub ? '<div class="page-sub">' + sub + '</div>' : '') + '</div>' +
+      '<div class="page-actions">' + (actions || '') + '</div></div>';
+  }
+
+  function kpi(label, value, note, cls) {
+    return '<div class="kpi ' + (cls || '') + '"><div class="kpi-label">' + esc(label) + '</div>' +
+      '<div class="kpi-value">' + value + '</div><div class="kpi-note">' + esc(note) + '</div></div>';
+  }
+
+  function footerNote() {
+    return '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
+  }
+
+  function scoreLine(total, max) {
+    return U.num(total, 1) + ' من ' + U.num(max, 0);
+  }
+
+  /* منصة أعلى 3 معلمين */
+  function podium(r) {
+    if (!r.scored.length) return '';
+    const top = r.scored.slice(0, 3);
+    return '<div class="podium">' + top.map((row, i) =>
+      '<div class="podium-card p' + (i + 1) + '" data-action="open-teacher" data-id="' + esc(row.teacher.id) + '">' +
+      '<div class="podium-head"><div class="podium-avatar">' + esc(U.initials(row.teacher.full_name)) + '</div>' +
+      '<span class="podium-medal">' + (i + 1) + '</span></div>' +
+      '<div class="podium-body"><div class="podium-name">' + esc(row.teacher.full_name) + '</div>' +
+      '<div class="podium-sub">' + esc(row.teacher.branch || row.teacher.job_title || '') + '</div></div>' +
+      '<div class="podium-score"><b>' + U.num(row.pct, 1) + '%</b><span>' + scoreLine(row.total, row.max) + '</span></div>' +
+      '</div>').join('') + '</div>';
+  }
+
+  /* ---------------- لوحة النتائج ---------------- */
+  function dashboard(S) {
+    const data = S.data;
+    if (!(data.periods || []).length) {
+      return head('لوحة النتائج', 'ابدأ بإضافة فترة تقييم ثم أضف المعلمين.',
+        '<button class="btn" data-action="add-period">+ فترة تقييم</button>') +
+        '<div class="card">' + emptyState('calendar', 'لا توجد فترات تقييم بعد',
+          'الفترة هي الإطار الزمني الذي تُسجَّل فيه التقييمات.',
+          '<div class="mt16"><button class="btn" data-action="add-period">إضافة فترة</button></div>') + '</div>';
+    }
+
+    const g = groupStats(data, S.periodId);
+    const r = ranking(data, S.periodId);
+    const period = (data.periods || []).find((p) => p.id === S.periodId);
+
+    const kpis = '<div class="kpis">' +
+      kpi('المعلمون', U.int(g.teachers), 'منهم ' + U.int(g.activeTeachers) + ' على رأس العمل', 'navy') +
+      kpi('تم تقييمهم', U.int(g.evaluated) + ' <small>من ' + U.int(g.teachers) + '</small>',
+        g.pending ? U.int(g.pending) + ' في انتظار التقييم' : 'اكتمل تقييم الجميع', '') +
+      kpi('متوسط النتيجة', g.avgPct === null ? '—' : U.num(g.avgPct, 1) + ' <small>%</small>',
+        g.avgPct === null ? 'لا توجد تقييمات بعد' : 'لمجموعة المعلمين في هذه الفترة', '') +
+      kpi('الأعلى', g.top ? esc(g.top.teacher.full_name.split(' ').slice(0, 2).join(' ')) : '—',
+        g.top ? U.num(g.top.pct, 1) + '% · ' + scoreLine(g.top.total, g.top.max) : 'لا توجد نتائج', 'warn') +
+      '</div>';
+
+    let rows;
+    if (!r.scored.length) {
+      rows = emptyState('chart', 'لا توجد تقييمات معتمدة في هذه الفترة',
+        'افتح شاشة التقييمات وسجّل درجات المعلمين.', '');
+    } else {
+      rows = '<div class="list">' + r.scored.map((row) => {
+        const rk = row.rank <= 3 ? ' r' + row.rank : '';
+        return '<div class="list-row' + (row.rank <= 3 ? ' top' : '') + '" data-action="open-teacher" data-id="' + esc(row.teacher.id) + '">' +
+          '<span class="rank' + rk + '">' + row.rank + '</span>' +
+          '<div class="avatar">' + esc(U.initials(row.teacher.full_name)) + '</div>' +
+          '<div class="list-main"><div class="list-title">' + esc(row.teacher.full_name) + '</div>' +
+          '<div class="list-sub">' + esc(row.teacher.job_title || 'معلم') +
+          (row.teacher.branch ? ' · ' + esc(row.teacher.branch) : '') + '</div></div>' +
+          '<div class="list-end">' +
+          '<div class="score-mini"><b>' + U.num(row.pct, 1) + '%</b>' + U.bar(row.pct) +
+          '<span class="score-of">' + scoreLine(row.total, row.max) + '</span></div>' +
+          statusBadge(row.ev) + '</div></div>';
+      }).join('') + '</div>';
+    }
+
+    const pendingNote = r.pending.length
+      ? '<div class="alert info">' + U.int(r.pending.length) + ' معلم لم يُقيَّم في هذه الفترة: ' +
+        esc(r.pending.slice(0, 4).map((x) => x.teacher.full_name).join('، ')) +
+        (r.pending.length > 4 ? ' وآخرين' : '') + '</div>' : '';
+
+    const critBars = g.critAvg.length ? g.critAvg.map((x) =>
+      '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(x.criterion.name) + '</div>' +
+      '<div class="crit-meta">الدرجة القصوى ' + U.num(x.criterion.max_score, 0) + '</div></div>' +
+      '<div class="bar-cell bar-cell-end">' + U.bar(x.avgPct === null ? 0 : x.avgPct) +
+      '<span>' + (x.avgPct === null ? '—' : U.num(x.avgPct, 0) + '%') + '</span></div></div>').join('')
+      : emptyState('clipboard', 'لا توجد بنود تقييم', 'أضف بنود التقييم من الإعدادات.', '');
+
+    return head('لوحة النتائج',
+      period ? esc(period.name) + (period.start_date ? ' · ' + U.date(period.start_date) + ' — ' + U.date(period.end_date) : '') : '',
+      '<select class="select" data-action="pick-period" style="min-width:210px">' + periodOptions(data, S.periodId) + '</select>' +
+      '<button class="btn ghost" data-action="go" data-href="#/evaluations">شاشة التقييمات</button>') +
+      kpis + podium(r) + pendingNote +
+      '<div class="card mb16"><div class="card-head"><h3>ترتيب المعلمين — من الأعلى للأدنى</h3>' +
+      '<span class="spacer"></span><span class="small muted">' + U.int(r.scored.length) + ' نتيجة</span></div>' +
+      '<div class="card-body tight">' + rows + '</div></div>' +
+      '<div class="card"><div class="card-head"><h3>متوسط المجموعة في كل بند</h3></div>' +
+      '<div class="card-body tight">' + critBars + '</div></div>' +
+      footerNote();
+  }
+
+  /* ---------------- المعلمون ---------------- */
+  function teachers(S) {
+    const data = S.data;
+    const q = (S.search || '').trim().toLowerCase();
+    const st = S.statusFilter || 'all';
+    let list = (data.teachers || []).slice().sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'));
+    if (q) {
+      list = list.filter((t) => [t.full_name, t.phone, t.email, t.branch, t.job_title, t.qualification]
+        .filter(Boolean).join(' ').toLowerCase().indexOf(q) >= 0);
+    }
+    if (st !== 'all') list = list.filter((t) => t.status === st);
+
+    const rows = list.length ? '<div class="list">' + list.map((t) => {
+      const sc = scoreOf(data, t.id, S.periodId);
+      return '<div class="list-row" data-action="open-teacher" data-id="' + esc(t.id) + '">' +
+        '<div class="avatar">' + esc(U.initials(t.full_name)) + '</div>' +
+        '<div class="list-main"><div class="list-title">' + esc(t.full_name) + '</div>' +
+        '<div class="list-sub">' + esc(t.job_title || 'معلم') + (t.branch ? ' · ' + esc(t.branch) : '') +
+        (t.phone ? ' · ' + esc(t.phone) : '') + '</div></div>' +
+        '<div class="list-end">' +
+        (sc.pct === null ? '<span class="badge mut">لم يُقيَّم</span>'
+          : '<span class="badge ok">' + U.num(sc.pct, 0) + '%</span>') +
+        '<span class="badge ' + U.statusClass(t.status) + '">' + esc(U.statusLabel(t.status)) + '</span>' +
+        '</div></div>';
+    }).join('') + '</div>'
+      : emptyState('users', q || st !== 'all' ? 'لا نتائج مطابقة' : 'لا يوجد معلمون بعد',
+        q || st !== 'all' ? 'جرّب كلمة بحث أخرى أو غيّر الفلتر.' : 'أضف أول معلم من الزر أعلى الصفحة.',
+        q || st !== 'all' ? '' : '<div class="mt16"><button class="btn" data-action="add-teacher">إضافة معلم</button></div>');
+
+    return head('المعلمون', U.int((data.teachers || []).length) + ' معلم مسجّل',
+      '<button class="btn" data-action="add-teacher">+ إضافة معلم</button>') +
+      '<div class="card mb16"><div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<div class="search-wrap"><span class="s-ico">' + I('search') + '</span>' +
+      '<input class="input" data-action="search" placeholder="ابحث بالاسم أو الهاتف أو الفرع…" value="' + esc(S.search || '') + '"></div>' +
+      '<select class="select" data-action="filter-status" style="width:auto">' +
+      ['all', 'active', 'on_leave', 'inactive'].map((v) =>
+        '<option value="' + v + '"' + (st === v ? ' selected' : '') + '>' +
+        (v === 'all' ? 'كل الحالات' : U.statusLabel(v)) + '</option>').join('') + '</select>' +
+      '<span class="spacer"></span><span class="small muted">' + U.int(list.length) + ' معروض</span>' +
+      '</div></div>' +
+      '<div class="card"><div class="card-body tight">' + rows + '</div></div>' + footerNote();
+  }
+
+  /* ---------------- ملف المعلم ---------------- */
+  function teacherProfile(S, id) {
+    const data = S.data;
+    const t = (data.teachers || []).find((x) => x.id === id);
+    if (!t) {
+      return head('المعلم غير موجود', '', '<button class="btn ghost" data-action="go" data-href="#/teachers">رجوع</button>') +
+        '<div class="card">' + emptyState('search', 'لم يتم العثور على هذا المعلم', 'ربما تم حذفه.', '') + '</div>';
+    }
+
+    const periods = (data.periods || []).slice()
+      .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
+
+    const rows = periods.length ? '<div class="list">' + periods.map((p) => {
+      const ev = findEval(data, t.id, p.id);
+      const tot = totalsOf(data, ev);
+      return '<div class="list-row" data-action="open-eval" data-teacher="' + esc(t.id) + '" data-period="' + esc(p.id) + '">' +
+        '<div class="avatar n">' + I('calendar') + '</div>' +
+        '<div class="list-main"><div class="list-title">' + esc(p.name) + '</div>' +
+        '<div class="list-sub">' + (p.start_date ? U.date(p.start_date) + ' — ' + U.date(p.end_date) : 'بدون تواريخ') + '</div></div>' +
+        '<div class="list-end">' +
+        (tot.pct === null ? '<span class="small muted">—</span>' :
+          '<div class="score-mini"><b>' + U.num(tot.pct, 1) + '%</b>' + U.bar(tot.pct) +
+          '<span class="score-of">' + scoreLine(tot.total, tot.max) + '</span></div>') +
+        statusBadge(ev) + '</div></div>';
+    }).join('') + '</div>'
+      : emptyState('calendar', 'لا توجد فترات تقييم', 'أضف فترة من الإعدادات.', '');
+
+    const scores = periods.map((p) => ({ p: p, tot: totalsOf(data, findEval(data, t.id, p.id)) }))
+      .filter((x) => x.tot.pct !== null);
+    const latest = scores[0];
+    const best = scores.slice().sort((a, b) => b.tot.pct - a.tot.pct)[0];
+
+    const kpis = '<div class="kpis">' +
+      kpi('آخر نتيجة', latest ? U.num(latest.tot.pct, 1) + ' <small>%</small>' : '—', latest ? latest.p.name : 'لا يوجد تقييم', '') +
+      kpi('أفضل نتيجة', best ? U.num(best.tot.pct, 1) + ' <small>%</small>' : '—', best ? best.p.name : '—', 'navy') +
+      kpi('عدد التقييمات', U.int(scores.length), 'في كل الفترات', '') +
+      kpi('الحالة', esc(U.statusLabel(t.status)), t.hire_date ? 'منذ ' + U.date(t.hire_date) : '—', 'warn') +
+      '</div>';
+
+    const info = [
+      ['الهاتف', t.phone], ['البريد الإلكتروني', t.email], ['تاريخ التعيين', t.hire_date ? U.date(t.hire_date) : ''],
+      ['المؤهل', t.qualification], ['الفرع', t.branch], ['الرقم القومي', t.national_id]
+    ].filter((x) => x[1]).map((x) =>
+      '<div class="info-item"><div class="k">' + esc(x[0]) + '</div><div class="v">' + esc(x[1]) + '</div></div>').join('');
+
+    return head(t.full_name, esc(t.job_title || 'معلم') + (t.branch ? ' · ' + esc(t.branch) : ''),
+      '<button class="btn ghost" data-action="go" data-href="#/teachers">رجوع</button>' +
+      '<button class="btn ghost" data-action="edit-teacher" data-id="' + esc(t.id) + '">تعديل البيانات</button>' +
+      '<button class="btn" data-action="open-eval" data-teacher="' + esc(t.id) + '" data-period="' + esc(S.periodId) + '">تقييم الآن</button>') +
+      '<div class="card mb16"><div class="card-body"><div class="profile-head">' +
+      '<div class="profile-avatar">' + esc(U.initials(t.full_name)) + '</div>' +
+      '<div><div style="font-weight:800;font-size:17px">' + esc(t.full_name) + '</div>' +
+      '<div class="row mt8"><span class="badge ' + U.statusClass(t.status) + '">' + esc(U.statusLabel(t.status)) + '</span>' +
+      (t.job_title ? '<span class="chip">' + esc(t.job_title) + '</span>' : '') +
+      (t.branch ? '<span class="chip">' + esc(t.branch) + '</span>' : '') + '</div></div>' +
+      '</div>' + (info ? '<div class="info-grid mt16">' + info + '</div>' : '') +
+      (t.notes ? '<div class="alert info mt16" style="margin-bottom:0">' + esc(t.notes) + '</div>' : '') +
+      '</div></div>' +
+      kpis +
+      '<div class="card"><div class="card-head"><h3>التقييمات حسب الفترة</h3></div>' +
+      '<div class="card-body tight">' + rows + '</div></div>' + footerNote();
+  }
+
+  /* ---------------- شاشة التقييمات ---------------- */
+  function evaluations(S) {
+    const data = S.data;
+    const period = (data.periods || []).find((p) => p.id === S.periodId);
+    if (!period) {
+      return head('التقييمات', '', '<button class="btn" data-action="add-period">+ فترة تقييم</button>') +
+        '<div class="card">' + emptyState('calendar', 'لا توجد فترة تقييم', 'أضف فترة أولًا من الإعدادات.', '') + '</div>';
+    }
+    const crit = activeCriteria(data);
+    if (!crit.length) {
+      return head('التقييمات', esc(period.name),
+        '<select class="select" data-action="pick-period">' + periodOptions(data, S.periodId) + '</select>') +
+        '<div class="card">' + emptyState('clipboard', 'لا توجد بنود تقييم مفعّلة', 'بنود التقييم تُدار من شاشة الإعدادات.',
+          '<div class="mt16"><button class="btn" data-action="go" data-href="#/settings">فتح الإعدادات</button></div>') + '</div>';
+    }
+
+    const teachers = (data.teachers || []).filter((t) => t.status !== 'inactive')
+      .sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'));
+    const done = teachers.filter((t) => findEval(data, t.id, period.id)).length;
+    const maxTotal = crit.reduce((a, c) => a + Number(c.max_score || 0), 0);
+
+    const rows = '<div class="list">' + teachers.map((t) => {
+      const ev = findEval(data, t.id, period.id);
+      const tot = totalsOf(data, ev);
+      return '<div class="list-row" data-action="open-eval" data-teacher="' + esc(t.id) + '" data-period="' + esc(period.id) + '">' +
+        '<div class="avatar">' + esc(U.initials(t.full_name)) + '</div>' +
+        '<div class="list-main"><div class="list-title">' + esc(t.full_name) + '</div>' +
+        '<div class="list-sub">' + esc(t.branch || t.job_title || '') + '</div></div>' +
+        '<div class="list-end">' +
+        (tot.pct === null ? '<span class="small muted">—</span>' :
+          '<div class="score-mini"><b>' + U.num(tot.pct, 1) + '%</b>' + U.bar(tot.pct) + '</div>') +
+        statusBadge(ev) +
+        '<span class="btn sm ' + (ev ? 'ghost' : '') + '">' + (ev ? 'تعديل' : 'تقييم') + '</span>' +
+        '</div></div>';
+    }).join('') + '</div>';
+
+    return head('التقييمات', esc(period.name) + ' · الدرجة القصوى ' + U.num(maxTotal, 0),
+      '<select class="select" data-action="pick-period" style="min-width:210px">' + periodOptions(data, S.periodId) + '</select>') +
+      '<div class="kpis">' +
+      kpi('تم تقييمهم', U.int(done) + ' <small>من ' + U.int(teachers.length) + '</small>', '', '') +
+      kpi('المتبقي', U.int(teachers.length - done), teachers.length - done ? 'افتح المعلم وسجّل درجاته' : 'اكتمل الجميع', 'warn') +
+      kpi('بنود التقييم', U.int(crit.length), 'مجموع الدرجات ' + U.num(maxTotal, 0), 'navy') +
+      kpi('حالة الفترة', esc(U.periodLabel(period.status)), period.end_date ? 'تنتهي ' + U.date(period.end_date) : '', '') +
+      '</div>' +
+      '<div class="card"><div class="card-head"><h3>قائمة المعلمين</h3></div><div class="card-body tight">' +
+      (teachers.length ? rows : emptyState('users', 'لا يوجد معلمون', 'أضف معلمين أولًا.', '')) +
+      '</div></div>' + footerNote();
+  }
+
+  /* ---------------- نموذج التقييم ---------------- */
+  function evaluationForm(S, teacherId, periodId) {
+    const data = S.data;
+    const t = (data.teachers || []).find((x) => x.id === teacherId);
+    const p = (data.periods || []).find((x) => x.id === periodId) || (data.periods || []).find((x) => x.id === S.periodId);
+    if (!t || !p) {
+      return head('تقييم غير متاح', '', '<button class="btn ghost" data-action="go" data-href="#/evaluations">رجوع</button>') +
+        '<div class="card">' + emptyState('alert', 'اختر معلمًا وفترة صحيحة', '', '') + '</div>';
+    }
+    const ev = findEval(data, t.id, p.id);
+    const crit = activeCriteria(data);
+    const maxTotal = crit.reduce((a, c) => a + Number(c.max_score || 0), 0);
+    const scoreMap = {};
+    (ev && ev.scores ? ev.scores : []).forEach((s) => { scoreMap[s.criterion_id] = s.score; });
+
+    const rows = crit.map((c) => {
+      const v = scoreMap[c.id];
+      return '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(c.name) + '</div>' +
+        (c.description ? '<div class="crit-meta">' + esc(c.description) + '</div>' : '') + '</div>' +
+        '<div class="crit-max">من ' + U.num(c.max_score, 0) + '</div>' +
+        '<div class="crit-score"><input class="input" type="number" inputmode="decimal" step="0.5" min="0" max="' +
+        Number(c.max_score) + '" name="score:' + esc(c.id) + '" data-max="' + Number(c.max_score) + '" ' +
+        'value="' + (v === undefined || v === null ? '' : esc(v)) + '" placeholder="—"></div></div>';
+    }).join('');
+
+    return head('تقييم: ' + t.full_name, esc(p.name),
+      '<button class="btn ghost" data-action="open-teacher" data-id="' + esc(t.id) + '">ملف المعلم</button>' +
+      '<button class="btn ghost" data-action="go" data-href="#/evaluations">رجوع</button>') +
+      '<form id="eval-form" data-teacher="' + esc(t.id) + '" data-period="' + esc(p.id) + '">' +
+      '<div class="card mb16"><div class="card-head"><h3>الدرجات</h3><span class="spacer"></span>' +
+      '<span class="small muted">المجموع ' + U.num(maxTotal, 0) + '</span></div>' +
+      '<div class="card-body tight">' + (rows || emptyState('clipboard', 'لا توجد بنود مفعّلة', 'أضف بنود التقييم من الإعدادات.', '')) +
+      '<div class="score-summary" id="eval-summary">' +
+      '<span>الإجمالي</span><span class="big" data-total>0</span><span class="muted">من ' + U.num(maxTotal, 0) + '</span>' +
+      '<span class="spacer"></span><span>النسبة</span><span class="big" data-pct>0%</span></div></div></div>' +
+
+      '<div class="card mb16"><div class="card-head"><h3>بيانات التقييم</h3></div><div class="card-body">' +
+      '<div class="grid2">' +
+      U.field('المُقيِّم', U.input('evaluator_name', ev ? ev.evaluator_name : 'الإدارة')) +
+      U.field('تاريخ التقييم', U.input('evaluated_at', ev ? ev.evaluated_at : new Date().toISOString().slice(0, 10), 'type="date"')) +
+      '</div>' +
+      U.field('حالة التقييم', U.select('status', [
+        { value: 'draft', label: 'مسودة (يمكن التعديل)' },
+        { value: 'final', label: 'معتمد (نهائي)' }
+      ], ev ? ev.status : 'draft')) +
+      U.field('ملاحظات', '<textarea class="textarea" name="notes" placeholder="ملاحظات المشرف على أداء المعلم في هذه الفترة">' +
+        esc(ev ? ev.notes || '' : '') + '</textarea>') +
+      '<div class="form-actions">' +
+      '<button class="btn" type="submit" data-save="final">حفظ واعتماد</button>' +
+      '<button class="btn ghost" type="submit" data-save="draft">حفظ كمسودة</button>' +
+      '</div></div></div></form>' + footerNote();
+  }
+
+  /* ---------------- الإعدادات ---------------- */
+  function settings(S) {
+    const data = S.data;
+    const s = data.settings || {};
+    const crit = (data.criteria || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    const periods = (data.periods || []).slice()
+      .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
+    const totalMax = crit.filter((c) => c.is_active !== false).reduce((a, c) => a + Number(c.max_score || 0), 0);
+
+    const critRows = crit.map((c) =>
+      '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(c.name) +
+      (c.is_active === false ? ' <span class="badge mut">موقوف</span>' : '') + '</div>' +
+      '<div class="crit-meta">' + (c.description ? esc(c.description) + ' · ' : '') +
+      'الدرجة القصوى ' + U.num(c.max_score, 0) + ' · الوزن ' +
+      (totalMax ? U.num((Number(c.max_score) / totalMax) * 100, 0) : '0') + '%</div></div>' +
+      '<button class="linkbtn" data-action="edit-criterion" data-id="' + esc(c.id) + '">تعديل</button>' +
+      '<button class="linkbtn" data-action="delete-criterion" data-id="' + esc(c.id) + '">حذف</button></div>').join('');
+
+    const periodRows = periods.map((p) =>
+      '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(p.name) + '</div>' +
+      '<div class="crit-meta">' + (p.start_date ? U.date(p.start_date) + ' — ' + U.date(p.end_date) : 'بدون تواريخ') +
+      ' · ' + esc(U.periodLabel(p.status)) + '</div></div>' +
+      '<button class="linkbtn" data-action="edit-period" data-id="' + esc(p.id) + '">تعديل</button>' +
+      '<button class="linkbtn" data-action="delete-period" data-id="' + esc(p.id) + '">حذف</button></div>').join('');
+
+    return head('الإعدادات', 'كل ما هنا قابل للتعديل بدون تعديل الكود', '') +
+      '<div class="card mb16"><div class="card-head"><h3>الإعدادات العامة</h3></div><div class="card-body">' +
+      '<form id="settings-form">' +
+      '<div class="grid2">' +
+      U.field('اسم الأكاديمية', U.input('academy_name', s.academy_name || '', 'placeholder="اكتب اسم الأكاديمية"')) +
+      U.field('درجة النجاح (%)', U.input('passing_score', s.passing_score === undefined ? 70 : s.passing_score, 'type="number" min="0" max="100" step="1"')) +
+      '</div>' +
+      U.field('طريقة الترتيب', U.select('ranking_method', [
+        { value: 'percentage', label: 'بالنسبة المئوية (الأدق عند اختلاف الأوزان)' },
+        { value: 'total', label: 'بالدرجة الخام' }
+      ], s.ranking_method || 'percentage')) +
+      '<div class="form-actions"><button class="btn" type="submit">حفظ الإعدادات</button></div>' +
+      '</form></div></div>' +
+
+      '<div class="card mb16"><div class="card-head"><h3>بنود التقييم</h3><span class="spacer"></span>' +
+      '<span class="small muted">مجموع الدرجات: ' + U.num(totalMax, 0) + '</span>' +
+      '<button class="btn sm" data-action="add-criterion">+ بند جديد</button></div>' +
+      '<div class="card-body tight">' +
+      (critRows || emptyState('clipboard', 'لا توجد بنود بعد', 'أضف أول بند تقييم: الاسم + الدرجة القصوى.', '')) +
+      '</div></div>' +
+
+      '<div class="card"><div class="card-head"><h3>فترات التقييم</h3><span class="spacer"></span>' +
+      '<button class="btn sm" data-action="add-period">+ فترة جديدة</button></div>' +
+      '<div class="card-body tight">' +
+      (periodRows || emptyState('calendar', 'لا توجد فترات', 'الفترة هي الإطار الزمني للتقييم.', '')) +
+      '</div></div>' + footerNote();
+  }
+
+  window.Views = {
+    dashboard: dashboard,
+    teachers: teachers,
+    teacherProfile: teacherProfile,
+    evaluations: evaluations,
+    evaluationForm: evaluationForm,
+    settings: settings,
+    helpers: { activeCriteria: activeCriteria, findEval: findEval, totalsOf: totalsOf, ranking: ranking, groupStats: groupStats }
+  };
+})();

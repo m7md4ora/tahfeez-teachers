@@ -1,0 +1,516 @@
+/* ============================================================
+   التطبيق: التوجيه، الهيكل، الأحداث
+   ============================================================ */
+(function () {
+  const U = window.UI;
+  const V = window.Views;
+  const Store = window.Store;
+  const esc = U.esc;
+
+  const S = {
+    data: null,
+    periodId: null,
+    route: { name: 'dashboard', params: {} },
+    search: '',
+    statusFilter: 'all',
+    focusSearch: false,
+    booting: true
+  };
+
+  const NAV = [
+    { key: 'dashboard', label: 'لوحة النتائج', icon: 'chart', href: '#/dashboard' },
+    { key: 'teachers', label: 'المعلمون', icon: 'users', href: '#/teachers' },
+    { key: 'evaluations', label: 'التقييمات', icon: 'check', href: '#/evaluations' },
+    { key: 'settings', label: 'الإعدادات', icon: 'gear', href: '#/settings' }
+  ];
+
+  /* ---------------- التوجيه ---------------- */
+  function parseHash() {
+    const raw = (location.hash || '').replace(/^#\/?/, '');
+    const p = raw.split('/').filter(Boolean);
+    if (!p.length) return { name: 'dashboard', params: {} };
+    if (p[0] === 'teachers') return { name: 'teachers', params: {} };
+    if (p[0] === 'teacher') return { name: 'teacher', params: { id: p[1] } };
+    if (p[0] === 'evaluations') return { name: 'evaluations', params: {} };
+    if (p[0] === 'evaluation') return { name: 'evaluation', params: { teacherId: p[1], periodId: p[2] } };
+    if (p[0] === 'settings') return { name: 'settings', params: {} };
+    return { name: 'dashboard', params: {} };
+  }
+
+  function activeKey() {
+    const n = S.route.name;
+    if (n === 'teacher') return 'teachers';
+    if (n === 'evaluation') return 'evaluations';
+    return n;
+  }
+
+  function go(href) {
+    if (location.hash === href) { render(); return; }
+    location.hash = href;
+  }
+
+  /* ---------------- البيانات ---------------- */
+  async function loadData() {
+    S.data = await Store.load();
+    const periods = S.data.periods || [];
+    const stillThere = periods.some((p) => p.id === S.periodId);
+    if (!stillThere) {
+      const open = periods.filter((p) => p.status === 'open')
+        .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
+      const sorted = periods.slice().sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')));
+      S.periodId = (open[0] || sorted[0] || {}).id || null;
+    }
+  }
+
+  async function refresh() {
+    try {
+      await loadData();
+      render();
+    } catch (e) {
+      U.toast(e.friendly ? e.message : 'تعذّر تحديث البيانات', 'err');
+    }
+  }
+
+  /* ---------------- الهيكل ---------------- */
+  function navItems(cls) {
+    return NAV.map((n) =>
+      '<button class="' + cls + (activeKey() === n.key ? ' active' : '') + '" data-action="go" data-href="' + n.href + '">' +
+      '<span class="ico">' + U.icon(n.icon) + '</span><span>' + n.label + '</span></button>').join('');
+  }
+
+  function shell(content) {
+    const academy = (S.data && S.data.settings && S.data.settings.academy_name) || 'أكاديمية تحفيظ القرآن';
+    const demo = Store.mode === 'demo';
+    const me = (Store.me && Store.me.email) || '';
+    const current = NAV.find((n) => n.key === activeKey()) || NAV[0];
+
+    return (demo ? '<div class="demo-strip">وضع العرض التجريبي — البيانات المعروضة تجريبية ولا تُحفظ ولا تُرسل لقاعدة البيانات</div>' : '') +
+      '<div class="shell">' +
+      '<aside class="sidebar">' +
+      '<div class="brand"><div class="brand-mark">جودة</div><div><div class="brand-name">متابعة جودة المعلمين</div>' +
+      '<div class="brand-sub">' + esc(academy) + '</div></div></div>' +
+      navItems('nav-item') +
+      '<div class="sidebar-foot">' +
+      '<div class="sidebar-user"><b>' + esc(demo ? 'عرض تجريبي' : me) + '</b></div>' +
+      '<button class="nav-item" data-action="logout"><span class="ico">' + U.icon('logout') + '</span><span>' + (demo ? 'خروج من العرض' : 'تسجيل الخروج') + '</span></button>' +
+      '<div class="mt8">نسخة الأساس 0.1</div>' +
+      '</div></aside>' +
+      '<div class="main">' +
+      '<div class="topbar"><div><div class="topbar-title">' + esc(academy) + '</div>' +
+      '<div class="topbar-sub">متابعة جودة المعلمين</div></div>' +
+      '<button class="btn sm ghost" data-action="logout">' + (demo ? 'خروج' : 'خروج') + '</button></div>' +
+      '<div class="content" id="content">' + content + '</div>' +
+      '</div></div>' +
+      '<nav class="bottomnav">' + navItems('bn') + '</nav>';
+  }
+
+  /* ---------------- شاشة الدخول ---------------- */
+  function renderAuth(message) {
+    const configured = Store.isConfigured();
+    document.getElementById('app').className = '';
+    document.getElementById('app').innerHTML =
+      '<div class="auth">' +
+      '<div class="auth-side">' +
+      '<div class="auth-brand"><div class="brand-mark">جودة</div><div><div class="brand-name" style="color:#fff">متابعة جودة المعلمين</div>' +
+      '<div class="brand-sub">أكاديمية تحفيظ القرآن</div></div></div>' +
+      '<div><div class="auth-h">قيّم أداء معلميك بميزان واضح</div>' +
+      '<div class="auth-p">بنود التقييم تُدار من الإعدادات، والنتائج والترتيب يتحدثان تلقائيًا لكل فترة.</div>' +
+      '<div class="auth-points">' +
+      '<div class="auth-point"><i>●</i><span>ملف كامل لكل معلم وبياناته</span></div>' +
+      '<div class="auth-point"><i>●</i><span>بنود وأوزان قابلة للتعديل بدون كود</span></div>' +
+      '<div class="auth-point"><i>●</i><span>داشبورد بالنتيجة الكلية وترتيب المعلمين</span></div>' +
+      '</div></div>' +
+      '<div class="small" style="color:#7E97AF">نسخة الأساس 0.1</div>' +
+      '</div>' +
+      '<div class="auth-form"><div class="auth-card">' +
+      '<h2>تسجيل الدخول</h2><div class="sub">للمشرفين فقط</div>' +
+      (message ? '<div class="alert danger">' + esc(message) + '</div>' : '') +
+      (!configured ? '<div class="alert warn"><b>قاعدة البيانات غير مربوطة بعد.</b><br>أضف رابط المشروع والمفتاح العام في <code>assets/js/config.js</code>، أو استخدم العرض التجريبي بالأسفل.</div>' : '') +
+      '<form id="login-form">' +
+      '<div class="field"><label>البريد الإلكتروني</label><input class="input" name="email" type="email" autocomplete="username" placeholder="name@example.com" required></div>' +
+      '<div class="field"><label>كلمة المرور</label><input class="input" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required></div>' +
+      '<button class="btn block" type="submit">دخول</button>' +
+      '</form>' +
+      '<div class="auth-sep">أو</div>' +
+      '<button class="btn ghost block" data-action="demo">عرض تجريبي ببيانات وهمية</button>' +
+      '<div class="small muted mt16">العرض التجريبي يعمل بدون قاعدة بيانات، ولا يُحفظ فيه أي شيء.</div>' +
+      '</div></div></div>';
+  }
+
+  function renderFatal(msg) {
+    document.getElementById('app').className = '';
+    document.getElementById('app').innerHTML =
+      '<div class="boot-wrap"><div class="boot" style="max-width:420px">' +
+      '<div class="boot-logo" style="background:#FDECEC;color:#D64545">!</div>' +
+      '<div style="font-weight:800;margin-bottom:6px">تعذّر تحميل النظام</div>' +
+      '<div class="small muted">' + esc(msg) + '</div>' +
+      '<button class="btn ghost mt16" data-action="reload">إعادة المحاولة</button>' +
+      '</div></div>';
+  }
+
+  /* ---------------- العرض ---------------- */
+  function contentFor() {
+    const r = S.route;
+    if (r.name === 'teachers') return V.teachers(S);
+    if (r.name === 'teacher') return V.teacherProfile(S, r.params.id);
+    if (r.name === 'evaluations') return V.evaluations(S);
+    if (r.name === 'evaluation') return V.evaluationForm(S, r.params.teacherId, r.params.periodId || S.periodId);
+    if (r.name === 'settings') return V.settings(S);
+    return V.dashboard(S);
+  }
+
+  function render() {
+    if (S.booting) return;
+    if (!S.data) { renderAuth(); return; }
+    S.route = parseHash();
+    document.getElementById('app').className = '';
+    document.getElementById('app').innerHTML = shell(contentFor());
+    if (S.focusSearch) {
+      const el = document.querySelector('[data-action="search"]');
+      if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; }
+      S.focusSearch = false;
+    }
+    if (S.route.name === 'evaluation') updateEvalSummary();
+  }
+
+  function updateEvalSummary() {
+    const form = document.getElementById('eval-form');
+    if (!form) return;
+    let total = 0, max = 0;
+    form.querySelectorAll('input[data-max]').forEach((inp) => {
+      const m = Number(inp.dataset.max) || 0;
+      max += m;
+      let v = Number(inp.value);
+      if (!isFinite(v) || v < 0) v = 0;
+      if (v > m) v = m;
+      total += v;
+    });
+    const pct = max > 0 ? (total / max) * 100 : 0;
+    const tEl = form.querySelector('[data-total]');
+    const pEl = form.querySelector('[data-pct]');
+    if (tEl) tEl.textContent = U.num(total, 1);
+    if (pEl) pEl.textContent = U.num(pct, 1) + '%';
+  }
+
+  /* ---------------- النوافذ ---------------- */
+  function teacherModal(t) {
+    const isEdit = !!(t && t.id);
+    const d = t || { status: 'active' };
+    U.modal({
+      title: isEdit ? 'تعديل بيانات المعلم' : 'إضافة معلم جديد',
+      body:
+        '<form id="teacher-form">' +
+        U.field('الاسم الكامل *', U.input('full_name', d.full_name, 'required placeholder="مثال: عبد الرحمن محمد"')) +
+        '<div class="grid2">' +
+        U.field('الهاتف', U.input('phone', d.phone, 'inputmode="tel" placeholder="01xxxxxxxxx"')) +
+        U.field('البريد الإلكتروني', U.input('email', d.email, 'type="email" placeholder="name@example.com"')) +
+        '</div>' +
+        '<div class="grid2">' +
+        U.field('المسمى الوظيفي', U.input('job_title', d.job_title || 'معلم حلقة')) +
+        U.field('الفرع', U.input('branch', d.branch)) +
+        '</div>' +
+        '<div class="grid2">' +
+        U.field('المؤهل', U.input('qualification', d.qualification)) +
+        U.field('تاريخ التعيين', U.input('hire_date', d.hire_date, 'type="date"')) +
+        '</div>' +
+        '<div class="grid2">' +
+        U.field('الحالة', U.select('status', [
+          { value: 'active', label: 'على رأس العمل' },
+          { value: 'on_leave', label: 'إجازة' },
+          { value: 'inactive', label: 'متوقف' }
+        ], d.status)) +
+        U.field('الرقم القومي (اختياري)', U.input('national_id', d.national_id)) +
+        '</div>' +
+        U.field('ملاحظات', '<textarea class="textarea" name="notes">' + esc(d.notes || '') + '</textarea>') +
+        '</form>',
+      footer: '<button class="btn" type="button" data-submit="teacher">' + (isEdit ? 'حفظ التعديلات' : 'إضافة') + '</button>' +
+        '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+    });
+    const back = document.querySelector('.modal-back');
+    back.querySelector('[data-submit="teacher"]').addEventListener('click', async () => {
+      const form = document.getElementById('teacher-form');
+      const payload = Object.fromEntries(new FormData(form).entries());
+      if (!String(payload.full_name || '').trim()) { U.toast('الاسم مطلوب', 'err'); return; }
+      payload.id = isEdit ? t.id : undefined;
+      try {
+        await Store.saveTeacher(payload);
+        U.closeModal();
+        U.toast(isEdit ? 'تم حفظ التعديلات' : 'تمت إضافة المعلم', 'ok');
+        await refresh();
+      } catch (e) { U.toast(e.message || 'تعذّر الحفظ', 'err'); }
+    });
+  }
+
+  function criterionModal(c) {
+    const isEdit = !!(c && c.id);
+    const d = c || { max_score: 10, is_active: true };
+    const nextOrder = ((S.data.criteria || []).reduce((a, x) => Math.max(a, Number(x.sort_order) || 0), 0) + 1);
+    U.modal({
+      title: isEdit ? 'تعديل بند التقييم' : 'بند تقييم جديد',
+      body:
+        '<form id="criterion-form">' +
+        U.field('اسم البند *', U.input('name', d.name, 'required placeholder="مثال: الحفظ والتجويد"')) +
+        U.field('وصف مختصر', U.input('description', d.description, 'placeholder="اختياري"')) +
+        '<div class="grid2">' +
+        U.field('الدرجة القصوى *', U.input('max_score', d.max_score, 'type="number" min="1" step="1" required'),
+          'الوزن النسبي يُحسب تلقائيًا من مجموع درجات البنود') +
+        U.field('الترتيب', U.input('sort_order', d.sort_order || nextOrder, 'type="number" min="0" step="1"')) +
+        '</div>' +
+        '<div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:600">' +
+        '<input type="checkbox" name="is_active" ' + (d.is_active === false ? '' : 'checked') + '> البند مفعّل في التقييمات الجديدة</label></div>' +
+        '</form>',
+      footer: '<button class="btn" type="button" data-submit="criterion">' + (isEdit ? 'حفظ' : 'إضافة') + '</button>' +
+        '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+    });
+    document.querySelector('[data-submit="criterion"]').addEventListener('click', async () => {
+      const form = document.getElementById('criterion-form');
+      const fd = new FormData(form);
+      const payload = {
+        name: fd.get('name'), description: fd.get('description'),
+        max_score: fd.get('max_score'), sort_order: fd.get('sort_order'),
+        is_active: fd.get('is_active') === 'on', id: isEdit ? c.id : undefined
+      };
+      if (!String(payload.name || '').trim()) { U.toast('اسم البند مطلوب', 'err'); return; }
+      if (!(Number(payload.max_score) > 0)) { U.toast('الدرجة القصوى يجب أن تكون أكبر من صفر', 'err'); return; }
+      try {
+        await Store.saveCriterion(payload);
+        U.closeModal(); U.toast('تم الحفظ', 'ok'); await refresh();
+      } catch (e) { U.toast(e.message || 'تعذّر الحفظ', 'err'); }
+    });
+  }
+
+  function periodModal(p) {
+    const isEdit = !!(p && p.id);
+    const d = p || { status: 'open' };
+    U.modal({
+      title: isEdit ? 'تعديل الفترة' : 'فترة تقييم جديدة',
+      body:
+        '<form id="period-form">' +
+        U.field('اسم الفترة *', U.input('name', d.name, 'required placeholder="مثال: الفترة الأولى — سبتمبر 2026"')) +
+        '<div class="grid2">' +
+        U.field('من تاريخ', U.input('start_date', d.start_date, 'type="date"')) +
+        U.field('إلى تاريخ', U.input('end_date', d.end_date, 'type="date"')) +
+        '</div>' +
+        U.field('حالة الفترة', U.select('status', [
+          { value: 'open', label: 'مفتوحة (التقييم جارٍ)' },
+          { value: 'closed', label: 'مغلقة' },
+          { value: 'planned', label: 'قادمة' }
+        ], d.status)) +
+        '</form>',
+      footer: '<button class="btn" type="button" data-submit="period">' + (isEdit ? 'حفظ' : 'إضافة') + '</button>' +
+        '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+    });
+    document.querySelector('[data-submit="period"]').addEventListener('click', async () => {
+      const fd = new FormData(document.getElementById('period-form'));
+      const payload = Object.fromEntries(fd.entries());
+      if (!String(payload.name || '').trim()) { U.toast('اسم الفترة مطلوب', 'err'); return; }
+      payload.id = isEdit ? p.id : undefined;
+      try {
+        await Store.savePeriod(payload);
+        U.closeModal(); U.toast('تم الحفظ', 'ok'); await refresh();
+      } catch (e) { U.toast(e.message || 'تعذّر الحفظ', 'err'); }
+    });
+  }
+
+  /* ---------------- الأحداث ---------------- */
+  document.addEventListener('click', async (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const a = el.dataset.action;
+    const id = el.dataset.id;
+
+    if (a === 'go') { e.preventDefault(); go(el.dataset.href); return; }
+    if (a === 'reload') { location.reload(); return; }
+
+    if (a === 'demo') {
+      Store.startDemo();
+      try { await loadData(); S.booting = false; go('#/dashboard'); render(); }
+      catch (err) { renderFatal(err.message); }
+      return;
+    }
+
+    if (a === 'logout') {
+      await Store.signOut();
+      S.data = null; S.search = ''; S.statusFilter = 'all';
+      renderAuth();
+      return;
+    }
+
+    if (!S.data) return;
+
+    if (a === 'open-teacher') { go('#/teacher/' + id); return; }
+    if (a === 'add-teacher') { teacherModal(null); return; }
+    if (a === 'edit-teacher') {
+      const t = (S.data.teachers || []).find((x) => x.id === id);
+      teacherModal(t); return;
+    }
+    if (a === 'delete-teacher') {
+      const t = (S.data.teachers || []).find((x) => x.id === id);
+      if (!t) return;
+      const ok = await U.confirm('حذف "' + t.full_name + '" وكل تقييماته؟ لا يمكن الرجوع بعد الحذف.', { yes: 'حذف نهائي' });
+      if (!ok) return;
+      try { await Store.deleteTeacher(id); U.toast('تم الحذف', 'ok'); go('#/teachers'); await refresh(); }
+      catch (err) { U.toast(err.message || 'تعذّر الحذف', 'err'); }
+      return;
+    }
+    if (a === 'open-eval') {
+      go('#/evaluation/' + el.dataset.teacher + '/' + (el.dataset.period || S.periodId));
+      return;
+    }
+    if (a === 'add-criterion') { criterionModal(null); return; }
+    if (a === 'edit-criterion') {
+      criterionModal((S.data.criteria || []).find((x) => x.id === id)); return;
+    }
+    if (a === 'delete-criterion') {
+      const c = (S.data.criteria || []).find((x) => x.id === id);
+      if (!c) return;
+      const ok = await U.confirm('حذف البند "' + c.name + '"؟ لو البند مستخدم في تقييمات، الأفضل إيقافه بدل حذفه.', { yes: 'حذف البند' });
+      if (!ok) return;
+      try { await Store.deleteCriterion(id); U.toast('تم الحذف', 'ok'); await refresh(); }
+      catch (err) { U.toast(err.message || 'تعذّر الحذف', 'err'); }
+      return;
+    }
+    if (a === 'add-period') { periodModal(null); return; }
+    if (a === 'edit-period') { periodModal((S.data.periods || []).find((x) => x.id === id)); return; }
+    if (a === 'delete-period') {
+      const p = (S.data.periods || []).find((x) => x.id === id);
+      if (!p) return;
+      const ok = await U.confirm('حذف الفترة "' + p.name + '" وكل تقييماتها؟', { yes: 'حذف الفترة' });
+      if (!ok) return;
+      try { await Store.deletePeriod(id); U.toast('تم الحذف', 'ok'); if (S.periodId === id) S.periodId = null; await refresh(); }
+      catch (err) { U.toast(err.message || 'تعذّر الحذف', 'err'); }
+      return;
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    if (el.dataset.action === 'pick-period') {
+      S.periodId = el.value;
+      render();
+    }
+    if (el.dataset.action === 'filter-status') {
+      S.statusFilter = el.value;
+      render();
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    const el = e.target.closest('[data-action="search"]');
+    if (el) {
+      S.search = el.value;
+      S.focusSearch = true;
+      render();
+      return;
+    }
+    if (e.target.closest('#eval-form')) updateEvalSummary();
+  });
+
+  document.addEventListener('submit', async (e) => {
+    const form = e.target;
+
+    if (form.id === 'login-form') {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const btn = form.querySelector('button[type="submit"]');
+      btn.disabled = true; btn.textContent = 'جارٍ الدخول…';
+      try {
+        await Store.signIn(fd.get('email'), fd.get('password'));
+        await loadData();
+        S.booting = false;
+        go('#/dashboard');
+        render();
+      } catch (err) {
+        renderAuth(err.friendly ? err.message : (err.message || 'تعذّر تسجيل الدخول'));
+      }
+      return;
+    }
+
+    if (form.id === 'eval-form') {
+      e.preventDefault();
+      const teacherId = form.dataset.teacher;
+      const periodId = form.dataset.period;
+      const fd = new FormData(form);
+      const scores = [];
+      let anyFilled = false;
+      form.querySelectorAll('input[data-max]').forEach((inp) => {
+        const name = inp.name.replace('score:', '');
+        const raw = inp.value.trim();
+        if (raw === '') return;
+        const max = Number(inp.dataset.max) || 0;
+        let v = Number(raw);
+        if (!isFinite(v)) v = 0;
+        v = Math.max(0, Math.min(max, v));
+        scores.push({ criterion_id: name, score: v });
+        anyFilled = true;
+      });
+      if (!anyFilled) { U.toast('سجّل درجة بند واحد على الأقل', 'err'); return; }
+      const status = (e.submitter && e.submitter.dataset.save) === 'draft' ? 'draft' : 'final';
+      try {
+        await Store.saveEvaluation({
+          teacher_id: teacherId, period_id: periodId,
+          evaluator_name: fd.get('evaluator_name'), evaluated_at: fd.get('evaluated_at'),
+          notes: fd.get('notes'), status: status, scores: scores
+        });
+        U.toast(status === 'final' ? 'تم حفظ واعتماد التقييم' : 'تم حفظ المسودة', 'ok');
+        await refresh();
+        go('#/teacher/' + teacherId);
+      } catch (err) { U.toast(err.message || 'تعذّر حفظ التقييم', 'err'); }
+      return;
+    }
+
+    if (form.id === 'settings-form') {
+      e.preventDefault();
+      const fd = new FormData(form);
+      try {
+        await Store.saveSettings({
+          academy_name: fd.get('academy_name'),
+          passing_score: Number(fd.get('passing_score')) || 0,
+          ranking_method: fd.get('ranking_method')
+        });
+        U.toast('تم حفظ الإعدادات', 'ok');
+        await refresh();
+      } catch (err) { U.toast(err.message || 'تعذّر الحفظ', 'err'); }
+      return;
+    }
+  });
+
+  /* ---------------- الإقلاع ---------------- */
+  let booted = false;
+  async function boot() {
+    if (booted) return;
+    booted = true;
+    try {
+      const params = new URLSearchParams(location.search || '');
+      if (params.get('demo') === '1') {
+        Store.startDemo();
+        await loadData();
+        S.booting = false;
+        S.route = parseHash();
+        render();
+        return;
+      }
+      if (Store.isConfigured() && window.supabase) {
+        Store.connect();
+        const sess = await Store.session();
+        if (sess) {
+          await loadData();
+          S.booting = false;
+          S.route = parseHash();
+          render();
+          return;
+        }
+      }
+      S.booting = false;
+      renderAuth();
+    } catch (err) {
+      S.booting = false;
+      renderFatal(err.message || 'خطأ غير متوقع');
+    }
+  }
+
+  window.addEventListener('hashchange', () => { if (!S.booting && S.data) render(); });
+  document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState !== 'loading') boot();
+})();
