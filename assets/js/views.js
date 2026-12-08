@@ -106,11 +106,10 @@
   }
 
   function kpi(icon, label, value, note, cls) {
-    return '<div class="kpi ' + (cls || '') + '">' +
+    return '<div class="kpi ' + (cls || '') + '"' + (note ? ' title="' + esc(note) + '"' : '') + '>' +
       '<div class="kpi-ico">' + I(icon) + '</div>' +
       '<div class="kpi-label">' + esc(label) + '</div>' +
-      '<div class="kpi-value">' + value + '</div>' +
-      '<div class="kpi-note">' + esc(note) + '</div></div>';
+      '<div class="kpi-value">' + value + '</div></div>';
   }
 
   function footerNote() {
@@ -131,7 +130,7 @@
       '<span class="podium-medal">' + (i + 1) + '</span></div>' +
       '<div class="podium-body"><div class="podium-name">' + esc(row.teacher.full_name) + '</div>' +
       '<div class="podium-sub">' + esc(row.teacher.branch || row.teacher.job_title || '') + '</div></div>' +
-      '<div class="podium-score"><b>' + U.num(row.pct, 1) + '%</b><span>' + scoreLine(row.total, row.max) + '</span></div>' +
+      '<div class="podium-score"><b>' + U.num(row.pct, 1) + '%</b></div>' +
       '</div>').join('') + '</div>';
   }
 
@@ -152,11 +151,11 @@
 
     const kpis = '<div class="kpis">' +
       kpi('users', 'المعلمون', U.int(g.teachers), 'منهم ' + U.int(g.activeTeachers) + ' على رأس العمل', 'navy') +
-      kpi('clipboard', 'تم تقييمهم', U.int(g.evaluated) + ' <small>من ' + U.int(g.teachers) + '</small>',
+      kpi('clipboard-check', 'تم تقييمهم', U.int(g.evaluated) + ' <small>من ' + U.int(g.teachers) + '</small>',
         g.pending ? U.int(g.pending) + ' في انتظار التقييم' : 'اكتمل تقييم الجميع', '') +
-      kpi('percent', 'متوسط النتيجة', g.avgPct === null ? '—' : U.num(g.avgPct, 1) + ' <small>%</small>',
+      kpi('gauge', 'متوسط النتيجة', g.avgPct === null ? '—' : U.num(g.avgPct, 1) + ' <small>%</small>',
         g.avgPct === null ? 'لا توجد تقييمات بعد' : 'متوسط المجموعة في هذه الفترة', '') +
-      kpi('trophy', 'أعلى نتيجة', g.top ? U.num(g.top.pct, 1) + ' <small>%</small>' : '—',
+      kpi('crown', 'أعلى نتيجة', g.top ? U.num(g.top.pct, 1) + ' <small>%</small>' : '—',
         g.top ? g.top.teacher.full_name + ' · ' + scoreLine(g.top.total, g.top.max) : 'لا توجد نتائج', 'warn') +
       '</div>';
 
@@ -174,16 +173,15 @@
           '<div class="list-sub">' + esc(row.teacher.job_title || 'معلم') +
           (row.teacher.branch ? ' · ' + esc(row.teacher.branch) : '') + '</div></div>' +
           '<div class="list-end">' +
-          '<div class="score-mini"><b>' + U.num(row.pct, 1) + '%</b>' + U.bar(row.pct) +
-          '<span class="score-of">' + scoreLine(row.total, row.max) + '</span></div>' +
+          '<div class="score-mini"><b>' + U.num(row.pct, 1) + '%</b>' + U.bar(row.pct) + '</div>' +
           statusBadge(row.ev) + '</div></div>';
       }).join('') + '</div>';
     }
 
     const pendingNote = r.pending.length
-      ? '<div class="alert info">' + U.int(r.pending.length) + ' معلم لم يُقيَّم في هذه الفترة: ' +
-        esc(r.pending.slice(0, 4).map((x) => x.teacher.full_name).join('، ')) +
-        (r.pending.length > 4 ? ' وآخرين' : '') + '</div>' : '';
+      ? '<div class="pending-line"><span class="badge warn" title="' +
+        esc(r.pending.map((x) => x.teacher.full_name).join('، ')) + '">' + I('alert') +
+        'بدون تقييم ' + U.int(r.pending.length) + '</span></div>' : '';
 
     const critBars = g.critAvg.length ? g.critAvg.map((x) =>
       '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(x.criterion.name) + '</div>' +
@@ -192,18 +190,14 @@
       '<span>' + (x.avgPct === null ? '—' : U.num(x.avgPct, 0) + '%') + '</span></div></div>').join('')
       : emptyState('clipboard', 'لا توجد بنود تقييم', 'أضف بنود التقييم من قسم الإدارة.', '');
 
-    return head('لوحة النتائج',
-      period ? esc(period.name) + (period.start_date ? ' · ' + U.date(period.start_date) + ' — ' + U.date(period.end_date) : '') : '',
-      '') +
+    return head('لوحة النتائج', '', '') +
       '<div class="toolbar">' +
       '<div class="period-pick">' + I('calendar') +
       '<select class="select" data-action="pick-period" aria-label="اختيار الفترة">' + periodOptions(data, S.periodId) + '</select></div>' +
-      '<span class="spacer"></span>' +
-      '<button class="btn ghost sm" data-action="go" data-href="#/evaluations">' + I('clipboard') + 'شاشة التقييمات</button>' +
       '</div>' +
       kpis + podium(r) + pendingNote +
-      '<div class="card mb16"><div class="card-head"><h3>' + I('trophy') + 'ترتيب المعلمين — من الأعلى للأدنى</h3>' +
-      '<span class="spacer"></span><span class="small muted">' + U.int(r.scored.length) + ' نتيجة</span></div>' +
+      '<div class="card mb16"><div class="card-head"><h3>' + I('trophy') + 'الترتيب</h3>' +
+      '<span class="spacer"></span><span class="small muted">الأعلى أولًا · ' + U.int(r.scored.length) + '</span></div>' +
       '<div class="card-body tight">' + rows + '</div></div>' +
       '<details class="card crit-card"><summary class="card-head"><h3>' + I('chart') + 'متوسط المجموعة في كل بند</h3>' +
       '<span class="spacer"></span><span class="small muted">' + U.int(g.critAvg.length) + ' بند</span>' + I('chevron') +

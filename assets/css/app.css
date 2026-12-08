@@ -567,6 +567,13 @@ td.num,th.num{text-align:center;font-variant-numeric:tabular-nums}
   .list-title{font-size:13px}
 }
 
+/* ---------- شاشة النتائج: تقليم النصوص ---------- */
+.pending-line{margin:0 0 12px}
+.pending-line .badge{gap:6px;font-weight:600}
+.pending-line .badge .ico-svg{width:13px;height:13px}
+.kpi{cursor:default}
+.podium-score b{line-height:1.1}
+
 @media print{
   .sidebar,.topbar,.bottomnav,.page-actions,.demo-strip{display:none !important}
   .content{padding:0}
