@@ -117,7 +117,7 @@ begin
   if not public.is_admin() then raise exception 'NOT_ALLOWED'; end if;
   return query
     select p.id, p.full_name, p.username, p.role, p.teacher_id, t.full_name,
-           u.email, p.is_active, p.created_at
+           u.email::text, p.is_active, p.created_at
       from public.user_profiles p
       left join public.teachers t on t.id = p.teacher_id
       left join auth.users u on u.id = p.id

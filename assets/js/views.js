@@ -546,8 +546,8 @@
         '<div class="avatar">' + esc(U.initials(a.full_name || a.username || '؟')) + '</div>' +
         '<div class="list-main"><div class="crit-name">' + esc(a.full_name || a.username || '') +
         (a.is_active === false ? ' <span class="badge mut">موقوف</span>' : '') + '</div>' +
-        '<div class="crit-meta">@' + esc(a.username || '') +
-        (a.role === 'teacher' && a.teacher_name ? ' · ' + esc(a.teacher_name) : '') + '</div></div>' +
+        '<div class="crit-meta">' + esc(a.username ? '@' + a.username : (a.email || '')) +
+        (a.role === 'teacher' && a.teacher_name && a.teacher_name !== a.full_name ? ' · ' + esc(a.teacher_name) : '') + '</div></div>' +
         '<span class="badge ' + (a.role === 'admin' ? 'ok' : 'mut') + '">' + roleLabel + '</span>' +
         '<div class="crit-actions">' +
         '<button class="iconbtn" data-action="reset-account" data-id="' + esc(a.id) + '" aria-label="كلمة مرور جديدة" title="كلمة مرور جديدة">' + I('lock') + '</button>' +
