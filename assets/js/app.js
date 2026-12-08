@@ -91,6 +91,7 @@
       '<aside class="sidebar">' +
       '<div class="brand"><div class="brand-mark">جودة</div><div><div class="brand-name">متابعة جودة المعلمين</div>' +
       '<div class="brand-sub">' + esc(academy) + '</div></div></div>' +
+      '<div class="nav-label">القائمة</div>' +
       navItems('nav-item') +
       '<div class="sidebar-foot">' +
       '<div class="sidebar-user"><b>' + esc(demo ? 'عرض تجريبي' : me) + '</b></div>' +
@@ -397,6 +398,20 @@
     }
 
     if (!S.data) return;
+
+    if (a === 'step') {
+      const box = el.closest('.stepper');
+      const inp = box && box.querySelector('input');
+      if (!inp) return;
+      const max = Number(inp.dataset.max) || 0;
+      const step = Number(el.dataset.step) || 0;
+      let v = Number(inp.value);
+      if (!isFinite(v) || inp.value === '') v = 0;
+      v = Math.min(max, Math.max(0, Math.round((v + step) * 10) / 10));
+      inp.value = v;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
 
     if (a === 'open-teacher') { go('#/teacher/' + id); return; }
     if (a === 'add-teacher') { teacherModal(null); return; }

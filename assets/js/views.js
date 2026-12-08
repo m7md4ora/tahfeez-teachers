@@ -398,9 +398,12 @@
       return '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(c.name) + '</div>' +
         (c.description ? '<div class="crit-meta">' + esc(c.description) + '</div>' : '') + '</div>' +
         '<div class="crit-max">من ' + U.num(c.max_score, 0) + '</div>' +
-        '<div class="crit-score"><input class="input" type="number" inputmode="decimal" step="0.5" min="0" max="' +
-        Number(c.max_score) + '" name="score:' + esc(c.id) + '" data-max="' + Number(c.max_score) + '" ' +
-        'value="' + (v === undefined || v === null ? '' : esc(v)) + '" placeholder="—"></div></div>';
+        '<div class="crit-score"><div class="stepper">' +
+        '<button type="button" class="step" data-action="step" data-step="-0.5" aria-label="أنقص درجة" tabindex="-1">−</button>' +
+        '<input class="input" type="number" inputmode="decimal" step="0.5" min="0" max="' + Number(c.max_score) + '" name="score:' + esc(c.id) + '" data-max="' + Number(c.max_score) + '" ' +
+        'value="' + (v === undefined || v === null ? '' : esc(v)) + '" placeholder="—" aria-label="درجة: ' + esc(c.name) + '">' +
+        '<button type="button" class="step" data-action="step" data-step="0.5" aria-label="زِد درجة" tabindex="-1">+</button>' +
+        '</div></div></div>';
     }).join('');
 
     return head('تقييم: ' + t.full_name, esc(p.name),
