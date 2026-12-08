@@ -190,7 +190,7 @@
       '<div class="crit-meta">الدرجة القصوى ' + U.num(x.criterion.max_score, 0) + '</div></div>' +
       '<div class="bar-cell bar-cell-end">' + U.bar(x.avgPct === null ? 0 : x.avgPct) +
       '<span>' + (x.avgPct === null ? '—' : U.num(x.avgPct, 0) + '%') + '</span></div></div>').join('')
-      : emptyState('clipboard', 'لا توجد بنود تقييم', 'أضف بنود التقييم من الإعدادات.', '');
+      : emptyState('clipboard', 'لا توجد بنود تقييم', 'أضف بنود التقييم من قسم الإدارة.', '');
 
     return head('لوحة النتائج',
       period ? esc(period.name) + (period.start_date ? ' · ' + U.date(period.start_date) + ' — ' + U.date(period.end_date) : '') : '',
@@ -281,7 +281,7 @@
           '<span class="score-of">' + scoreLine(tot.total, tot.max) + '</span></div>') +
         statusBadge(ev) + '</div></div>';
     }).join('') + '</div>'
-      : emptyState('calendar', 'لا توجد فترات تقييم', 'أضف فترة من الإعدادات.', '');
+      : emptyState('calendar', 'لا توجد فترات تقييم', 'أضف فترة من قسم الإدارة.', '');
 
     const scores = periods.map((p) => ({ p: p, tot: totalsOf(data, findEval(data, t.id, p.id)) }))
       .filter((x) => x.tot.pct !== null);
@@ -321,7 +321,11 @@
       '</div></div>' +
       kpis +
       '<div class="card"><div class="card-head"><h3>' + I('calendar') + 'التقييمات حسب الفترة</h3></div>' +
-      '<div class="card-body tight">' + rows + '</div></div>' + footerNote();
+      '<div class="card-body tight">' + rows + '</div></div>' +
+      '<div class="card mt16"><div class="card-head"><h3>' + I('trash') + 'حذف المعلم</h3></div><div class="card-body">' +
+      '<div class="small muted" style="margin-bottom:10px">حذف المعلم يمسح بياناته وتقييماته من النظام، والخطوة دي مش بترجع.</div>' +
+      '<button class="btn danger" data-action="delete-teacher" data-id="' + esc(t.id) + '">' + I('trash') + 'حذف المعلم نهائيًا</button>' +
+      '</div></div>' + footerNote();
   }
 
   /* ---------------- شاشة التقييمات ---------------- */
@@ -330,13 +334,13 @@
     const period = (data.periods || []).find((p) => p.id === S.periodId);
     if (!period) {
       return head('التقييمات', '', '<button class="btn" data-action="add-period">+ فترة تقييم</button>') +
-        '<div class="card">' + emptyState('calendar', 'لا توجد فترة تقييم', 'أضف فترة أولًا من الإعدادات.', '') + '</div>';
+        '<div class="card">' + emptyState('calendar', 'لا توجد فترة تقييم', 'أضف فترة أولًا من قسم الإدارة.', '') + '</div>';
     }
     const crit = activeCriteria(data);
     if (!crit.length) {
       return head('التقييمات', esc(period.name),
         '<select class="select" data-action="pick-period">' + periodOptions(data, S.periodId) + '</select>') +
-        '<div class="card">' + emptyState('clipboard', 'لا توجد بنود تقييم مفعّلة', 'بنود التقييم تُدار من شاشة الإعدادات.',
+        '<div class="card">' + emptyState('clipboard', 'لا توجد بنود تقييم مفعّلة', 'بنود التقييم تُدار من قسم الإدارة.',
           '<div class="mt16"><button class="btn" data-action="go" data-href="#/settings">فتح الإعدادات</button></div>') + '</div>';
     }
 
@@ -412,7 +416,7 @@
       '<form id="eval-form" data-teacher="' + esc(t.id) + '" data-period="' + esc(p.id) + '">' +
       '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'الدرجات</h3><span class="spacer"></span>' +
       '<span class="small muted">المجموع ' + U.num(maxTotal, 0) + '</span></div>' +
-      '<div class="card-body tight">' + (rows || emptyState('clipboard', 'لا توجد بنود مفعّلة', 'أضف بنود التقييم من الإعدادات.', '')) +
+      '<div class="card-body tight">' + (rows || emptyState('clipboard', 'لا توجد بنود مفعّلة', 'أضف بنود التقييم من قسم الإدارة.', '')) +
       '<div class="score-summary" id="eval-summary">' +
       '<span>الإجمالي</span><span class="big" data-total>0</span><span class="muted">من ' + U.num(maxTotal, 0) + '</span>' +
       '<span class="spacer"></span><span>النسبة</span><span class="big" data-pct>0%</span></div></div></div>' +
@@ -434,7 +438,7 @@
       '</div></div></div></form>' + footerNote();
   }
 
-  /* بطاقة كلمة المرور (تُستخدم داخل الإعدادات) */
+  /* بطاقة كلمة المرور (تُستخدم داخل الإدارة) */
   function passwordCard() {
     const st = window.Store || {};
     const demo = st.mode === 'demo';
@@ -456,7 +460,7 @@
       '<div class="card-body">' + body + '</div></div>';
   }
 
-  /* ---------------- الإعدادات ---------------- */
+  /* ---------------- الإدارة ---------------- */
   function settings(S) {
     const data = S.data;
     const s = data.settings || {};
@@ -485,8 +489,33 @@
       '<button class="iconbtn danger" data-action="delete-period" data-id="' + esc(p.id) + '" aria-label="حذف الفترة" title="حذف">' + I('trash') + '</button>' +
       '</div></div>').join('');
 
-    return head('الإعدادات', 'كل ما هنا قابل للتعديل بدون تعديل الكود', '') +
-      '<div class="card mb16"><div class="card-head"><h3>' + I('settings') + 'الإعدادات العامة</h3></div><div class="card-body">' +
+    const teachersCard = '<div class="card mb16"><div class="card-head"><h3>' + I('users') + 'المعلمون</h3><span class="spacer"></span>' +
+      '<span class="small muted">' + U.int((data.teachers || []).length) + ' معلم مسجل</span></div>' +
+      '<div class="card-body">' +
+      '<div class="small muted" style="margin-bottom:10px">إضافة معلم جديد، تعديل بياناته أو حذفه، وتحديد بنود التقييم المطبقة عليه من ملفه.</div>' +
+      '<div class="row"><button class="btn" data-action="add-teacher">' + I('plus') + 'إضافة معلم</button>' +
+      '<button class="btn ghost" data-action="go" data-href="#/teachers">' + I('users') + 'قائمة المعلمين</button></div>' +
+      '</div></div>';
+
+    const criteriaCard = '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'بنود التقييم</h3><span class="spacer"></span>' +
+      '<span class="small muted">مجموع الدرجات: ' + U.num(totalMax, 0) + '</span>' +
+      '<button class="btn sm" data-action="add-criterion">' + I('plus') + 'بند جديد</button></div>' +
+      '<div class="card-body tight">' +
+      (critRows || emptyState('clipboard', 'لا توجد بنود بعد', 'أضف أول بند تقييم: الاسم + الدرجة القصوى.', '')) +
+      '</div></div>';
+
+    const periodsCard = '<div class="card mb16"><div class="card-head"><h3>' + I('calendar') + 'فترات التقييم</h3><span class="spacer"></span>' +
+      '<button class="btn sm" data-action="add-period">' + I('plus') + 'فترة جديدة</button></div>' +
+      '<div class="card-body tight">' +
+      (periodRows || emptyState('calendar', 'لا توجد فترات', 'الفترة هي الإطار الزمني للتقييم.', '')) +
+      '</div></div>';
+
+    const evaluationsCard = '<div class="card mb16"><div class="card-head"><h3>' + I('check') + 'التقييمات</h3></div><div class="card-body">' +
+      '<div class="small muted" style="margin-bottom:10px">من شاشة التقييمات تفتح أي تقييم محفوظ وتعدّل درجاته أو ملاحظاته أو تعتمده نهائيًا.</div>' +
+      '<div class="row"><button class="btn ghost" data-action="go" data-href="#/evaluations">' + I('check') + 'فتح شاشة التقييمات</button></div>' +
+      '</div></div>';
+
+    const generalCard = '<div class="card mb16"><div class="card-head"><h3>' + I('settings') + 'الإعدادات العامة</h3></div><div class="card-body">' +
       '<form id="settings-form">' +
       '<div class="grid2">' +
       U.field('اسم الأكاديمية', U.input('academy_name', s.academy_name || '', 'placeholder="اكتب اسم الأكاديمية"')) +
@@ -497,21 +526,10 @@
         { value: 'total', label: 'بالدرجة الخام' }
       ], s.ranking_method || 'percentage')) +
       '<div class="form-actions"><button class="btn" type="submit">حفظ الإعدادات</button></div>' +
-      '</form></div></div>' +
+      '</form></div></div>';
 
-      passwordCard() +
-      '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'بنود التقييم</h3><span class="spacer"></span>' +
-      '<span class="small muted">مجموع الدرجات: ' + U.num(totalMax, 0) + '</span>' +
-      '<button class="btn sm" data-action="add-criterion">' + I('plus') + 'بند جديد</button></div>' +
-      '<div class="card-body tight">' +
-      (critRows || emptyState('clipboard', 'لا توجد بنود بعد', 'أضف أول بند تقييم: الاسم + الدرجة القصوى.', '')) +
-      '</div></div>' +
-
-      '<div class="card"><div class="card-head"><h3>' + I('calendar') + 'فترات التقييم</h3><span class="spacer"></span>' +
-      '<button class="btn sm" data-action="add-period">' + I('plus') + 'فترة جديدة</button></div>' +
-      '<div class="card-body tight">' +
-      (periodRows || emptyState('calendar', 'لا توجد فترات', 'الفترة هي الإطار الزمني للتقييم.', '')) +
-      '</div></div>' + footerNote();
+    return head('الإدارة', 'كل حاجة هنا قابلة للتعديل بدون كود: المعلمون، بنود التقييم وأوزانها، الفترات، والإعدادات العامة', '') +
+      teachersCard + criteriaCard + periodsCard + evaluationsCard + generalCard + passwordCard() + footerNote();
   }
 
   window.Views = {

@@ -22,7 +22,7 @@
     { key: 'dashboard', label: 'لوحة النتائج', icon: 'chart', href: '#/dashboard' },
     { key: 'teachers', label: 'المعلمون', icon: 'users', href: '#/teachers' },
     { key: 'evaluations', label: 'التقييمات', icon: 'check', href: '#/evaluations' },
-    { key: 'settings', label: 'الإعدادات', icon: 'gear', href: '#/settings' }
+    { key: 'settings', label: 'الإدارة', icon: 'gear', href: '#/settings' }
   ];
 
   /* ---------------- التوجيه ---------------- */
@@ -117,7 +117,7 @@
       '<div class="auth-brand"><div class="brand-mark">جودة</div><div><div class="brand-name" style="color:#fff">متابعة جودة المعلمين</div>' +
       '<div class="brand-sub">أكاديمية تحفيظ القرآن</div></div></div>' +
       '<div><div class="auth-h">قيّم أداء معلميك بميزان واضح</div>' +
-      '<div class="auth-p">بنود التقييم تُدار من الإعدادات، والنتائج والترتيب يتحدثان تلقائيًا لكل فترة.</div>' +
+      '<div class="auth-p">بنود التقييم وأوزانها تُدار من قسم الإدارة، والنتائج والترتيب يتحدثان تلقائيًا لكل فترة.</div>' +
       '<div class="auth-points">' +
       '<div class="auth-point">' + U.icon('users', 's16') + '<span>ملف كامل لكل معلم وبياناته</span></div>' +
       '<div class="auth-point">' + U.icon('clipboard', 's16') + '<span>بنود وأوزان قابلة للتعديل بدون كود</span></div>' +
