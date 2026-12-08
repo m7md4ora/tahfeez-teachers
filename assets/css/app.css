@@ -390,3 +390,9 @@ td.num,th.num{text-align:center;font-variant-numeric:tabular-nums}
   .podium-score{align-items:flex-end}
   .score-mini{align-items:flex-end}
 }
+
+/* ---------- اختيار بنود المعلم ---------- */
+.crit-picks{display:flex;flex-direction:column;gap:7px;max-height:230px;overflow:auto;
+  border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FAFCFD}
+.pick{display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600;line-height:1.55;cursor:pointer}
+.pick input{margin-top:3px;accent-color:var(--teal);flex:0 0 auto}

@@ -1,6 +1,7 @@
 /* ============================================================
    بيانات المعاينة (تجريبية بالكامل — لا تُحفظ ولا تُرسل لأي سيرفر)
    تُستخدم فقط في وضع العرض التجريبي.
+   البنود هنا نفس بنود النظام الحقيقية (seed_criteria.sql) بنفس الترتيب.
    ============================================================ */
 window.DEMO = (function () {
   const teachers = [
@@ -15,19 +16,42 @@ window.DEMO = (function () {
     { id: 't9', full_name: 'عمر هشام الديب', phone: '0100 000 0009', email: 'demo9@example.com', status: 'inactive', job_title: 'معلم حلقة', branch: 'فرع مدينة نصر', qualification: 'بكالوريوس آداب', hire_date: '2019-09-09', national_id: '', notes: 'متوقف عن العمل.' }
   ];
 
-  const criteria = [
-    { id: 'c1', name: 'الحفظ والتجويد', description: 'دقة الحفظ وجودة التلاوة وأحكام التجويد', max_score: 25, sort_order: 1, is_active: true },
-    { id: 'c2', name: 'إدارة الحلقة', description: 'تنظيم الحلقة والسيطرة عليها وتوزيع الوقت', max_score: 20, sort_order: 2, is_active: true },
-    { id: 'c3', name: 'الالتزام بالمواعيد', description: 'الحضور والانتظام وعدم التأخر', max_score: 15, sort_order: 3, is_active: true },
-    { id: 'c4', name: 'متابعة الطلاب وأولياء الأمور', description: 'تقارير المتابعة والتواصل مع الأهالي', max_score: 20, sort_order: 4, is_active: true },
-    { id: 'c5', name: 'مهارات التواصل', description: 'الأسلوب مع الطلاب وفريق العمل', max_score: 10, sort_order: 5, is_active: true },
-    { id: 'c6', name: 'التطوير المهني', description: 'الاطلاع والدورات والالتزام بخطة التطوير', max_score: 10, sort_order: 6, is_active: true }
+  const NAMES = [
+    'الالتزام بميعاد الحصة',
+    'المظهر العام للمعلم',
+    'قوة النت والصوت',
+    'أسلوب واداء المعلم في الحصة',
+    'قدرته على تبسيط المعلومات وايصالها بسلاسة للطالب',
+    'مدى استيعاب الطالب معاه جوه الحصة',
+    'هل المعلم بيتبع أساليب معينة تخلي الطالب يفضل مركز معاه، ولا الطالب بيفقد تركيزه في الحصة، والمعلم بيخسر اهتمام الطالب',
+    'مدى تقدم الطالب معاه بشكل عام (دا على المدى البعيد)',
+    'هل سن المعلم مؤثر في حالة تعامله مع أطفال',
+    'هل المعلمة اللي معاها أولاد صغيرين (ولادها) بيأثروا عليها في الحصة',
+    'أسلوب المعلم على الجروب مع الطالب: مدى تقبله للغياب أو تأخر الطلبة، مدى تقبله لتغيير المواعيد',
+    'مدى التزام المعلم برفع تقارير بعد الحصة'
+  ];
+
+  const criteria = NAMES.map((name, i) => ({
+    id: 'c' + (i + 1), name: name, description: null,
+    max_score: 10, sort_order: i + 1, is_active: true
+  }));
+
+  // بنود موقوفة لبعض المعلمين (البند 9 و10 و11 مش مناسبين لكل معلم)
+  const teacherCriteria = [
+    { teacher_id: 't1', criterion_id: 'c10', is_enabled: false },
+    { teacher_id: 't2', criterion_id: 'c10', is_enabled: false },
+    { teacher_id: 't7', criterion_id: 'c9', is_enabled: false },
+    { teacher_id: 't7', criterion_id: 'c11', is_enabled: false }
   ];
 
   const periods = [
     { id: 'p1', name: 'الفترة الأولى — سبتمبر 2026', start_date: '2026-09-01', end_date: '2026-09-30', status: 'closed' },
     { id: 'p2', name: 'الفترة الثانية — أكتوبر ونوفمبر 2026', start_date: '2026-10-01', end_date: '2026-11-30', status: 'open' }
   ];
+
+  function applicableFor(teacherId) {
+    return criteria.filter((c) => !teacherCriteria.some((o) => o.teacher_id === teacherId && o.criterion_id === c.id && o.is_enabled === false));
+  }
 
   function frac(i, j) {
     const x = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
@@ -53,15 +77,13 @@ window.DEMO = (function () {
   ];
 
   teachers.forEach((t, ti) => {
-    // الفترة الأولى: تقييم نهائي لكل المعلمين
     evaluations.push(makeEval('p1', t, ti, 'final', 0.9));
-    // الفترة الثانية: نهائي لـ6، مسودة لواحد، واثنان بدون تقييم
     if (ti < 6) evaluations.push(makeEval('p2', t, ti, 'final', 1));
     else if (ti === 6) evaluations.push(makeEval('p2', t, ti, 'draft', 1));
   });
 
   function makeEval(periodId, teacher, ti, status, mult) {
-    const scores = criteria.map((c, cj) => ({
+    const scores = applicableFor(teacher.id).map((c, cj) => ({
       criterion_id: c.id,
       score: scoreFor(ti, cj, c.max_score, Math.min(0.95, bases[ti] * mult))
     }));
@@ -81,6 +103,7 @@ window.DEMO = (function () {
     settings: { id: 1, academy_name: 'أكاديمية تحفيظ القرآن (بيانات تجريبية)', passing_score: 70, ranking_method: 'percentage' },
     teachers: teachers,
     criteria: criteria,
+    teacherCriteria: teacherCriteria,
     periods: periods,
     evaluations: evaluations
   };

@@ -79,24 +79,27 @@
       if (this.mode === 'demo') return clone(this._demo);
 
       const sb = this.sb;
-      const [st, te, cr, pe, ev] = await Promise.all([
+      const [st, te, cr, pe, ev, tc] = await Promise.all([
         sb.from('settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('teachers').select('*').order('full_name'),
         sb.from('criteria').select('*').order('sort_order'),
         sb.from('periods').select('*').order('start_date', { ascending: false }),
-        sb.from('evaluations').select('*, evaluation_scores(criterion_id, score)')
+        sb.from('evaluations').select('*, evaluation_scores(criterion_id, score)'),
+        sb.from('teacher_criteria').select('*')
       ]);
       wrap(st.error, 'تعذّر تحميل الإعدادات');
       wrap(te.error, 'تعذّر تحميل بيانات المعلمين');
       wrap(cr.error, 'تعذّر تحميل بنود التقييم');
       wrap(pe.error, 'تعذّر تحميل الفترات');
       wrap(ev.error, 'تعذّر تحميل التقييمات');
+      wrap(tc.error, 'تعذّر تحميل بنود المعلمين');
 
       return {
         settings: st.data || { id: 1, academy_name: '', passing_score: 70, ranking_method: 'percentage' },
         teachers: te.data || [],
         criteria: cr.data || [],
         periods: pe.data || [],
+        teacherCriteria: tc.data || [],
         evaluations: (ev.data || []).map((e) => ({
           id: e.id,
           teacher_id: e.teacher_id,
@@ -151,6 +154,25 @@
       }
       const { error } = await this.sb.from('teachers').delete().eq('id', id);
       wrap(error, 'تعذّر حذف المعلم');
+    },
+
+    /* البنود المطبقة على معلم: rows = [{criterion_id, is_enabled}] */
+    async saveTeacherCriteria(teacherId, rows) {
+      if (this.mode === 'demo') {
+        const keep = (this._demo.teacherCriteria || []).filter((x) => x.teacher_id !== teacherId);
+        this._demo.teacherCriteria = keep.concat(rows
+          .filter((r) => r.is_enabled === false)
+          .map((r) => ({ teacher_id: teacherId, criterion_id: r.criterion_id, is_enabled: false })));
+        return;
+      }
+      const del = await this.sb.from('teacher_criteria').delete().eq('teacher_id', teacherId);
+      wrap(del.error, 'تعذّر حفظ بنود المعلم');
+      const off = rows.filter((r) => r.is_enabled === false)
+        .map((r) => ({ teacher_id: teacherId, criterion_id: r.criterion_id, is_enabled: false }));
+      if (off.length) {
+        const ins = await this.sb.from('teacher_criteria').insert(off);
+        wrap(ins.error, 'تعذّر حفظ بنود المعلم');
+      }
     },
 
     async saveCriterion(c) {

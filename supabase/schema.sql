@@ -96,6 +96,19 @@ create table if not exists public.evaluation_scores (
   primary key (evaluation_id, criterion_id)
 );
 
+
+-- ------------------------------------------------------------
+-- 7) البنود المطبقة على معلم بعينه
+--    غياب الصف = البند مطبَّق حسب الإعداد العام (criteria.is_active)
+--    صف بـ is_enabled = false = البند موقوف لهذا المعلم فقط
+-- ------------------------------------------------------------
+create table if not exists public.teacher_criteria (
+  teacher_id   uuid not null references public.teachers(id) on delete cascade,
+  criterion_id uuid not null references public.criteria(id) on delete cascade,
+  is_enabled   boolean not null default true,
+  primary key (teacher_id, criterion_id)
+);
+
 -- ------------------------------------------------------------
 -- updated_at تلقائي
 -- ------------------------------------------------------------
@@ -169,6 +182,7 @@ alter table public.periods           enable row level security;
 alter table public.criteria          enable row level security;
 alter table public.evaluations       enable row level security;
 alter table public.evaluation_scores enable row level security;
+alter table public.teacher_criteria  enable row level security;
 
 drop policy if exists settings_admin on public.settings;
 create policy settings_admin on public.settings
@@ -190,6 +204,10 @@ drop policy if exists evaluations_admin on public.evaluations;
 create policy evaluations_admin on public.evaluations
   for all to authenticated using (true) with check (true);
 
+drop policy if exists teacher_criteria_admin on public.teacher_criteria;
+create policy teacher_criteria_admin on public.teacher_criteria
+  for all to authenticated using (true) with check (true);
+
 drop policy if exists scores_admin on public.evaluation_scores;
 create policy scores_admin on public.evaluation_scores
   for all to authenticated using (true) with check (true);
@@ -198,7 +216,7 @@ create policy scores_admin on public.evaluation_scores
 grant usage on schema public to anon, authenticated;
 grant select, insert, update, delete on
   public.settings, public.teachers, public.periods,
-  public.criteria, public.evaluations, public.evaluation_scores
+  public.criteria, public.evaluations, public.evaluation_scores, public.teacher_criteria
   to authenticated;
 grant select on public.v_evaluation_totals, public.v_period_ranking to authenticated;
 

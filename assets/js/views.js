@@ -12,6 +12,16 @@
       .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   }
 
+  /* البنود المطبقة على معلم: العام مفعّل + غير موقوف لهذا المعلم */
+  function applicableCriteria(data, teacherId) {
+    const globals = activeCriteria(data);
+    if (!teacherId) return globals;
+    return globals.filter((c) => {
+      const ov = (data.teacherCriteria || []).find((x) => x.teacher_id === teacherId && x.criterion_id === c.id);
+      return !ov || ov.is_enabled !== false;
+    });
+  }
+
   function findEval(data, teacherId, periodId) {
     return (data.evaluations || []).find((e) => e.teacher_id === teacherId && e.period_id === periodId) || null;
   }
@@ -272,6 +282,9 @@
       kpi('الحالة', esc(U.statusLabel(t.status)), t.hire_date ? 'منذ ' + U.date(t.hire_date) : '—', 'warn') +
       '</div>';
 
+    const applicable = applicableCriteria(data, t.id).map((c) => c.id);
+    const excluded = activeCriteria(data).filter((c) => applicable.indexOf(c.id) < 0);
+
     const info = [
       ['الهاتف', t.phone], ['البريد الإلكتروني', t.email], ['تاريخ التعيين', t.hire_date ? U.date(t.hire_date) : ''],
       ['المؤهل', t.qualification], ['الفرع', t.branch], ['الرقم القومي', t.national_id]
@@ -290,6 +303,8 @@
       (t.branch ? '<span class="chip">' + esc(t.branch) + '</span>' : '') + '</div></div>' +
       '</div>' + (info ? '<div class="info-grid mt16">' + info + '</div>' : '') +
       (t.notes ? '<div class="alert info mt16" style="margin-bottom:0">' + esc(t.notes) + '</div>' : '') +
+      (excluded.length ? '<div class="mt16"><div class="small muted" style="font-weight:700;margin-bottom:6px">بنود موقوفة لهذا المعلم</div>' +
+        '<div class="row">' + excluded.map((c) => '<span class="chip">' + esc(c.name) + '</span>').join('') + '</div></div>' : '') +
       '</div></div>' +
       kpis +
       '<div class="card"><div class="card-head"><h3>التقييمات حسب الفترة</h3></div>' +
@@ -355,7 +370,7 @@
         '<div class="card">' + emptyState('alert', 'اختر معلمًا وفترة صحيحة', '', '') + '</div>';
     }
     const ev = findEval(data, t.id, p.id);
-    const crit = activeCriteria(data);
+    const crit = applicableCriteria(data, t.id);
     const maxTotal = crit.reduce((a, c) => a + Number(c.max_score || 0), 0);
     const scoreMap = {};
     (ev && ev.scores ? ev.scores : []).forEach((s) => { scoreMap[s.criterion_id] = s.score; });
@@ -458,6 +473,6 @@
     evaluations: evaluations,
     evaluationForm: evaluationForm,
     settings: settings,
-    helpers: { activeCriteria: activeCriteria, findEval: findEval, totalsOf: totalsOf, ranking: ranking, groupStats: groupStats }
+    helpers: { activeCriteria: activeCriteria, applicableCriteria: applicableCriteria, findEval: findEval, totalsOf: totalsOf, ranking: ranking, groupStats: groupStats }
   };
 })();

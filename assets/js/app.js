@@ -222,6 +222,7 @@
         U.field('الرقم القومي (اختياري)', U.input('national_id', d.national_id)) +
         '</div>' +
         U.field('ملاحظات', '<textarea class="textarea" name="notes">' + esc(d.notes || '') + '</textarea>') +
+        (isEdit ? criteriaPicker(d.id) : '') +
         '</form>',
       footer: '<button class="btn" type="button" data-submit="teacher">' + (isEdit ? 'حفظ التعديلات' : 'إضافة') + '</button>' +
         '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
@@ -232,13 +233,30 @@
       const payload = Object.fromEntries(new FormData(form).entries());
       if (!String(payload.full_name || '').trim()) { U.toast('الاسم مطلوب', 'err'); return; }
       payload.id = isEdit ? t.id : undefined;
+      const picks = [...form.querySelectorAll('input[name^="crit:"]')]
+        .map((i) => ({ criterion_id: i.name.slice(5), is_enabled: i.checked }));
       try {
         await Store.saveTeacher(payload);
+        if (isEdit && picks.length) await Store.saveTeacherCriteria(t.id, picks);
         U.closeModal();
         U.toast(isEdit ? 'تم حفظ التعديلات' : 'تمت إضافة المعلم', 'ok');
         await refresh();
       } catch (e) { U.toast(e.message || 'تعذّر الحفظ', 'err'); }
     });
+  }
+
+  function criteriaPicker(teacherId) {
+    const crit = (S.data.criteria || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    if (!crit.length) return '';
+    const rows = crit.map((c) => {
+      const ov = (S.data.teacherCriteria || []).find((x) => x.teacher_id === teacherId && x.criterion_id === c.id);
+      const checked = !(ov && ov.is_enabled === false);
+      return '<label class="pick"><input type="checkbox" name="crit:' + esc(c.id) + '"' + (checked ? ' checked' : '') + '>' +
+        '<span>' + esc(c.name) + '</span></label>';
+    }).join('');
+    return '<div class="field"><label>بنود التقييم المطبقة على المعلم</label>' +
+      '<div class="crit-picks">' + rows + '</div>' +
+      '<span class="hint">أي بند غير مُعلَّم لن يظهر في تقييم هذا المعلم ولن يُحسب في نتيجته.</span></div>';
   }
 
   function criterionModal(c) {
