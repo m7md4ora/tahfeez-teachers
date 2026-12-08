@@ -12,6 +12,27 @@
     return e;
   }
 
+  const ACCOUNT_ERRORS = {
+    NOT_ALLOWED: 'مش مسموح لك بالإجراء ده.',
+    BAD_USERNAME: 'اسم المستخدم لازم 3 حروف على الأقل وبحروف إنجليزية صغيرة وأرقام أو . _ - بس.',
+    WEAK_PASSWORD: 'كلمة المرور لازم 8 حروف على الأقل.',
+    BAD_ROLE: 'الصلاحية غير معروفة.',
+    TEACHER_REQUIRED: 'اختر ملف المعلم المرتبط بالحساب.',
+    USERNAME_TAKEN: 'اسم المستخدم محجوز، جرّب اسم تاني.',
+    NOT_FOUND: 'الحساب غير موجود.',
+    SELF_LOCK: 'مش ممكن توقف حسابك انت.',
+    SELF_DELETE: 'مش ممكن تحذف حسابك انت.',
+    LAST_ADMIN: 'لازم يفضل أدمن واحد على الأقل.'
+  };
+
+  function accountError(error) {
+    const raw = String((error && error.message) || '').trim();
+    for (const k in ACCOUNT_ERRORS) {
+      if (raw.indexOf(k) >= 0) return ACCOUNT_ERRORS[k];
+    }
+    return 'تعذّر تنفيذ العملية — ' + raw;
+  }
+
   function wrap(error, fallback) {
     if (!error) return;
     const msg = (error.message || '').trim();
@@ -48,16 +69,40 @@
       return s;
     },
 
-    async signIn(email, password) {
+    async signIn(identifier, password) {
+      const raw = String(identifier || '').trim();
+      const email = raw.indexOf('@') >= 0 ? raw : raw.toLowerCase() + '@tahfeez.local';
       const { data, error } = await this.sb.auth.signInWithPassword({ email: email, password: password });
       if (error) {
         const m = (error.message || '').toLowerCase();
-        if (m.indexOf('invalid') >= 0) throw err('البريد أو كلمة المرور غير صحيحة.');
+        if (m.indexOf('invalid') >= 0) throw err('اسم المستخدم أو كلمة المرور غير صحيحة.');
         if (m.indexOf('email not confirmed') >= 0) throw err('الحساب لم يتم تأكيده بعد.');
         throw err('تعذّر تسجيل الدخول: ' + error.message);
       }
       this.me = { email: data.user.email, id: data.user.id };
+      await this.loadProfile();
       return this.me;
+    },
+
+    async loadProfile() {
+      if (this.mode === 'demo') {
+        this.me = Object.assign({}, this.me, { role: 'admin', full_name: 'عرض تجريبي' });
+        return this.me;
+      }
+      const uid = this.me && this.me.id;
+      if (!uid || !this.sb) return this.me;
+      const { data, error } = await this.sb.from('user_profiles')
+        .select('full_name, username, role, teacher_id, is_active').eq('id', uid).maybeSingle();
+      if (error) throw err('تعذّر تحميل صلاحيات الحساب: ' + error.message);
+      if (!data) throw err('الحساب ده مش متفعّل. كلّم الإدارة تعملك حساب.');
+      if (data.is_active === false) throw err('الحساب موقوف. كلّم الإدارة.');
+      this.me = Object.assign({}, this.me, data);
+      return this.me;
+    },
+
+    isAdmin() {
+      if (this.mode === 'demo') return true;
+      return !!(this.me && this.me.role === 'admin');
     },
 
     async changePassword(current, next) {
@@ -100,7 +145,7 @@
     /* ---------------- demo mode ---------------- */
     startDemo() {
       this.mode = 'demo';
-      this.me = { email: 'عرض تجريبي', id: 'demo' };
+      this.me = { email: 'عرض تجريبي', id: 'demo', role: 'admin', full_name: 'عرض تجريبي', teacher_id: 't3' };
       this._demo = clone(window.DEMO);
       return this._demo;
     },
@@ -125,7 +170,10 @@
       wrap(ev.error, 'تعذّر تحميل التقييمات');
       wrap(tc.error, 'تعذّر تحميل بنود المعلمين');
 
+      const accounts = this.isAdmin() ? await this.listAccounts() : [];
+
       return {
+        accounts: accounts,
         settings: st.data || { id: 1, academy_name: '', passing_score: 70, ranking_method: 'percentage' },
         teachers: te.data || [],
         criteria: cr.data || [],
@@ -142,6 +190,64 @@
           scores: (e.evaluation_scores || []).map((s) => ({ criterion_id: s.criterion_id, score: Number(s.score) }))
         }))
       };
+    },
+
+    /* ---------------- الحسابات ---------------- */
+    async listAccounts() {
+      if (this.mode === 'demo') return clone((this._demo && this._demo.accounts) || []);
+      const { data, error } = await this.sb.rpc('admin_list_accounts');
+      wrap(error, 'تعذّر تحميل الحسابات');
+      return data || [];
+    },
+
+    async createAccount(payload) {
+      if (this.mode === 'demo') {
+        const t = (this._demo.teachers || []).find((x) => x.id === payload.teacher_id);
+        const acc = {
+          id: 'acc-' + Date.now(), full_name: payload.full_name, username: payload.username,
+          role: payload.role, teacher_id: payload.teacher_id || null,
+          teacher_name: t ? t.full_name : null,
+          email: payload.username + '@tahfeez.local', is_active: true,
+          created_at: new Date().toISOString()
+        };
+        this._demo.accounts = (this._demo.accounts || []).concat([acc]);
+        return acc.id;
+      }
+      const { data, error } = await this.sb.rpc('admin_create_account', {
+        p_full_name: payload.full_name, p_username: payload.username,
+        p_password: payload.password, p_role: payload.role,
+        p_teacher_id: payload.teacher_id || null
+      });
+      if (error) throw err(accountError(error));
+      return data;
+    },
+
+    async setAccountPassword(id, password) {
+      if (this.mode === 'demo') return true;
+      const { error } = await this.sb.rpc('admin_set_password', { p_id: id, p_password: password });
+      if (error) throw err(accountError(error));
+      return true;
+    },
+
+    async setAccountActive(id, active) {
+      if (this.mode === 'demo') {
+        const acc = (this._demo.accounts || []).find((x) => x.id === id);
+        if (acc) acc.is_active = active;
+        return true;
+      }
+      const { error } = await this.sb.rpc('admin_set_active', { p_id: id, p_active: active });
+      if (error) throw err(accountError(error));
+      return true;
+    },
+
+    async deleteAccount(id) {
+      if (this.mode === 'demo') {
+        this._demo.accounts = (this._demo.accounts || []).filter((x) => x.id !== id);
+        return true;
+      }
+      const { error } = await this.sb.rpc('admin_delete_account', { p_id: id });
+      if (error) throw err(accountError(error));
+      return true;
     },
 
     /* ---------------- writes ---------------- */

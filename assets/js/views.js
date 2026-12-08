@@ -323,6 +323,52 @@
       '</div></div>' + footerNote();
   }
 
+  /* ---------------- ملف المعلم (لحساب المعلم) ---------------- */
+  function myFile(S) {
+    const data = S.data;
+    const me = (window.Store && Store.me) || {};
+    const tid = me.teacher_id || ((data.teachers || [])[0] || {}).id;
+    const t = (data.teachers || []).find((x) => x.id === tid);
+    if (!t) {
+      return head('ملفي', '', '') + '<div class="card">' +
+        emptyState('users', 'لا يوجد ملف مرتبط بحسابك',
+          'كلّم الإدارة تربط حسابك بملف المعلم بتاعك عشان تشوف تقييماتك.', '') + '</div>';
+    }
+    const evs = (data.evaluations || []).filter((e) => e.teacher_id === t.id)
+      .sort((a, b) => String(b.evaluated_at || '').localeCompare(String(a.evaluated_at || '')));
+    const list = evs.map((e) => ({ ev: e, tot: totalsOf(data, e) }));
+    const latest = list[0];
+    const best = list.slice().sort((a, b) => b.tot.pct - a.tot.pct)[0];
+
+    const kpis = '<div class="kpis">' +
+      kpi('gauge', 'آخر نتيجة', latest ? U.num(latest.tot.pct, 1) + ' <small>%</small>' : '—', '') +
+      kpi('crown', 'أفضل نتيجة', best ? U.num(best.tot.pct, 1) + ' <small>%</small>' : '—', '', 'navy') +
+      kpi('clipboard-check', 'عدد التقييمات', U.int(list.length), '', '') +
+      '</div>';
+
+    const rows = list.length ? '<div class="list">' + list.map(({ ev, tot }) => {
+      const p = (data.periods || []).find((x) => x.id === ev.period_id) || {};
+      return '<div class="list-row" data-action="my-eval" data-id="' + esc(ev.id) + '">' +
+        '<div class="list-main"><div class="list-title">' + esc(p.name || 'فترة') + '</div>' +
+        '<div class="list-sub">' + esc(ev.evaluated_at ? U.date(ev.evaluated_at) : '') +
+        (ev.evaluator_name ? ' · ' + esc(ev.evaluator_name) : '') + '</div></div>' +
+        '<div class="list-end"><div class="score-mini"><b>' + U.num(tot.pct, 1) + '%</b>' + U.bar(tot.pct) + '</div>' +
+        statusBadge(ev) + '</div></div>';
+    }).join('') + '</div>'
+      : emptyState('clipboard', 'لا توجد تقييمات لسه', 'لما الإدارة تسجل تقييم، هيظهر هنا.', '');
+
+    return head('ملفي', esc(t.job_title || 'معلم') + (t.branch ? ' · ' + esc(t.branch) : ''), '') +
+      '<div class="card mb16"><div class="card-body"><div class="profile-head">' +
+      '<div class="profile-avatar">' + esc(U.initials(t.full_name)) + '</div>' +
+      '<div><div style="font-weight:700;font-size:17px">' + esc(t.full_name) + '</div>' +
+      '<div class="row mt8"><span class="badge ' + U.statusClass(t.status) + '">' + esc(U.statusLabel(t.status)) + '</span>' +
+      (t.branch ? '<span class="chip">' + esc(t.branch) + '</span>' : '') + '</div></div>' +
+      '</div></div></div>' +
+      kpis +
+      '<div class="card"><div class="card-head"><h3>' + I('clipboard') + 'تقييماتي</h3></div>' +
+      '<div class="card-body tight">' + rows + '</div></div>' + footerNote();
+  }
+
   /* ---------------- شاشة التقييمات ---------------- */
   function evaluations(S) {
     const data = S.data;
@@ -492,6 +538,32 @@
       '<button class="btn ghost" data-action="go" data-href="#/teachers">' + I('users') + 'قائمة المعلمين</button></div>' +
       '</div></div>';
 
+    const accounts = (data.accounts || []).slice()
+      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    const accountRows = accounts.map((a) => {
+      const roleLabel = a.role === 'admin' ? 'أدمن' : 'معلم';
+      return '<div class="crit-row acc-row">' +
+        '<div class="avatar">' + esc(U.initials(a.full_name || a.username || '؟')) + '</div>' +
+        '<div class="list-main"><div class="crit-name">' + esc(a.full_name || a.username || '') +
+        (a.is_active === false ? ' <span class="badge mut">موقوف</span>' : '') + '</div>' +
+        '<div class="crit-meta">@' + esc(a.username || '') +
+        (a.role === 'teacher' && a.teacher_name ? ' · ' + esc(a.teacher_name) : '') + '</div></div>' +
+        '<span class="badge ' + (a.role === 'admin' ? 'ok' : 'mut') + '">' + roleLabel + '</span>' +
+        '<div class="crit-actions">' +
+        '<button class="iconbtn" data-action="reset-account" data-id="' + esc(a.id) + '" aria-label="كلمة مرور جديدة" title="كلمة مرور جديدة">' + I('lock') + '</button>' +
+        '<button class="iconbtn" data-action="toggle-account" data-id="' + esc(a.id) + '" aria-label="تفعيل أو إيقاف" title="' + (a.is_active === false ? 'تفعيل' : 'إيقاف') + '">' + I('alert') + '</button>' +
+        '<button class="iconbtn danger" data-action="delete-account" data-id="' + esc(a.id) + '" aria-label="حذف الحساب" title="حذف الحساب">' + I('trash') + '</button>' +
+        '</div></div>';
+    }).join('');
+
+    const accountsCard = '<div class="card mb16"><div class="card-head"><h3>' + I('lock') + 'الحسابات</h3><span class="spacer"></span>' +
+      '<span class="small muted">' + U.int(accounts.length) + ' حساب</span>' +
+      '<button class="btn sm" data-action="add-account">' + I('plus') + 'حساب جديد</button></div>' +
+      '<div class="card-body tight">' +
+      '<div class="small muted" style="padding:0 2px 10px">الأدمن بيشوف كل حاجة، والمعلم بيدخل على ملفه وتقييماته هو بس.</div>' +
+      (accountRows || emptyState('lock', 'لا توجد حسابات بعد', 'أنشئ أول حساب: أدمن أو معلم مربوط بملفه.', '')) +
+      '</div></div>';
+
     const criteriaCard = '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'بنود التقييم</h3><span class="spacer"></span>' +
       '<span class="small muted">مجموع الدرجات: ' + U.num(totalMax, 0) + '</span>' +
       '<button class="btn sm" data-action="add-criterion">' + I('plus') + 'بند جديد</button></div>' +
@@ -524,10 +596,12 @@
       '</form></div></div>';
 
     return head('الإدارة', 'كل حاجة هنا قابلة للتعديل بدون كود: المعلمون، بنود التقييم وأوزانها، الفترات، والإعدادات العامة', '') +
-      teachersCard + criteriaCard + periodsCard + evaluationsCard + generalCard + passwordCard() + footerNote();
+      teachersCard + accountsCard + criteriaCard + periodsCard + evaluationsCard + generalCard + passwordCard() + footerNote();
   }
 
   window.Views = {
+    totalsOf: totalsOf,
+    myFile: myFile,
     dashboard: dashboard,
     teachers: teachers,
     teacherProfile: teacherProfile,

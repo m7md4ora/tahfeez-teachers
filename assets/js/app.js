@@ -25,6 +25,18 @@
     { key: 'settings', label: 'الإدارة', icon: 'gear', href: '#/settings' }
   ];
 
+  const MY_NAV = [
+    { key: 'me', label: 'ملفي', icon: 'users', href: '#/me' }
+  ];
+
+  function isTeacher() {
+    return Store.mode !== 'demo' && !!(Store.me && Store.me.role === 'teacher');
+  }
+
+  function navList() {
+    return isTeacher() ? MY_NAV : NAV;
+  }
+
   /* ---------------- التوجيه ---------------- */
   function parseHash() {
     const raw = (location.hash || '').replace(/^#\/?/, '');
@@ -35,6 +47,7 @@
     if (p[0] === 'evaluations') return { name: 'evaluations', params: {} };
     if (p[0] === 'evaluation') return { name: 'evaluation', params: { teacherId: p[1], periodId: p[2] } };
     if (p[0] === 'settings') return { name: 'settings', params: {} };
+    if (p[0] === 'me') return { name: 'me', params: {} };
     return { name: 'dashboard', params: {} };
   }
 
@@ -74,7 +87,7 @@
 
   /* ---------------- الهيكل ---------------- */
   function navItems(cls) {
-    return NAV.map((n) =>
+    return navList().map((n) =>
       '<button class="' + cls + (activeKey() === n.key ? ' active' : '') + '" data-action="go" data-href="' + n.href + '">' +
       '<span class="ico">' + U.icon(n.icon) + '</span><span>' + n.label + '</span></button>').join('');
   }
@@ -83,7 +96,7 @@
     const academy = (S.data && S.data.settings && S.data.settings.academy_name) || 'أكاديمية تحفيظ القرآن';
     const demo = Store.mode === 'demo';
     const me = (Store.me && Store.me.email) || '';
-    const current = NAV.find((n) => n.key === activeKey()) || NAV[0];
+    const current = navList().find((n) => n.key === activeKey()) || navList()[0];
     const pageTitle = (window.Views && Views.lastTitle && Views.lastTitle()) || current.label;
 
     return (demo ? '<div class="demo-strip">وضع العرض التجريبي — البيانات المعروضة تجريبية ولا تُحفظ ولا تُرسل لقاعدة البيانات</div>' : '') +
@@ -130,7 +143,7 @@
       (message ? '<div class="alert danger">' + esc(message) + '</div>' : '') +
       (!configured ? '<div class="alert warn"><b>قاعدة البيانات غير مربوطة بعد.</b><br>أضف رابط المشروع والمفتاح العام في <code>assets/js/config.js</code>، أو استخدم العرض التجريبي بالأسفل.</div>' : '') +
       '<form id="login-form">' +
-      '<div class="field"><label>البريد الإلكتروني</label><input class="input" name="email" type="email" autocomplete="username" placeholder="name@example.com" required></div>' +
+      '<div class="field"><label>اسم المستخدم أو الإيميل</label><input class="input" name="email" type="text" autocomplete="username" placeholder="ahmed أو name@example.com" required></div>' +
       '<div class="field"><label>كلمة المرور</label><input class="input" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required></div>' +
       '<div class="row" style="justify-content:flex-end;margin:-2px 0 12px">' +
       '<button class="linkbtn" type="button" data-action="forgot">نسيت كلمة المرور؟</button></div>' +
@@ -184,6 +197,7 @@
     if (r.name === 'evaluations') return V.evaluations(S);
     if (r.name === 'evaluation') return V.evaluationForm(S, r.params.teacherId, r.params.periodId || S.periodId);
     if (r.name === 'settings') return V.settings(S);
+    if (r.name === 'me') return V.myFile(S);
     return V.dashboard(S);
   }
 
@@ -192,6 +206,8 @@
     if (S.recovery) { renderRecovery(); return; }
     if (!S.data) { renderAuth(); return; }
     S.route = parseHash();
+    if (isTeacher() && S.route.name !== 'me') S.route = { name: 'me', params: {} };
+    if (!isTeacher() && S.route.name === 'me' && Store.mode !== 'demo') S.route = { name: 'dashboard', params: {} };
     document.getElementById('app').className = '';
     document.getElementById('app').innerHTML = shell(contentFor());
     if (S.focusSearch) {
@@ -222,6 +238,116 @@
   }
 
   /* ---------------- النوافذ ---------------- */
+
+  function accountModal() {
+    const teachers = (S.data.teachers || []).slice()
+      .sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'));
+    U.modal({
+      title: 'حساب جديد',
+      body: '<form id="account-form" autocomplete="off">' +
+        U.field('الاسم الكامل *', U.input('full_name', '', 'required placeholder="مثال: أحمد سيد حسن"')) +
+        '<div class="grid2">' +
+        U.field('اسم المستخدم *', U.input('username', '', 'required placeholder="ahmed" autocomplete="off"'),
+          'حروف إنجليزية صغيرة وأرقام و . _ - (3 على الأقل)') +
+        U.field('كلمة المرور *', '<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" placeholder="8 أحرف على الأقل">') +
+        '</div>' +
+        U.field('الصلاحية', U.select('role', [
+          { value: 'teacher', label: 'معلم — يشوف ملفه وتقييماته بس' },
+          { value: 'admin', label: 'أدمن — صلاحية كاملة' }
+        ], 'teacher')) +
+        (teachers.length
+          ? U.field('ملف المعلم المرتبط', U.select('teacher_id',
+              [{ value: '', label: '— اختر المعلم —' }].concat(teachers.map((t) => ({
+                value: t.id, label: t.full_name + (t.branch ? ' · ' + t.branch : '')
+              }))), ''), 'المعلم هيتفتح على ملفه وتقييماته هو بس')
+          : '<div class="alert info">' + U.icon('info') + '<span>مفيش معلمين مسجلين لسه. ضيف المعلم الأول من كارت المعلمين، وبعدين اربطه بالحساب.</span></div>') +
+        '</form>',
+      footer: '<button class="btn" type="button" data-submit="account">إنشاء الحساب</button>' +
+        '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+    });
+    const back = document.querySelector('.modal-back');
+    const roleSel = back.querySelector('[name="role"]');
+    const teacherSel = back.querySelector('[name="teacher_id"]');
+    if (roleSel && teacherSel) {
+      roleSel.addEventListener('change', () => {
+        const f = teacherSel.closest('.field');
+        if (f) f.style.display = roleSel.value === 'teacher' ? '' : 'none';
+      });
+    }
+    back.querySelector('[data-submit="account"]').addEventListener('click', async () => {
+      const form = document.getElementById('account-form');
+      const p = Object.fromEntries(new FormData(form).entries());
+      const btn = back.querySelector('[data-submit="account"]');
+      btn.disabled = true;
+      try {
+        await Store.createAccount({
+          full_name: String(p.full_name || '').trim(),
+          username: String(p.username || '').trim().toLowerCase(),
+          password: String(p.password || ''),
+          role: p.role,
+          teacher_id: p.role === 'teacher' ? (p.teacher_id || null) : null
+        });
+        U.closeModal();
+        U.toast('تم إنشاء الحساب', 'ok');
+        await refresh();
+      } catch (err) {
+        U.toast(err.message || 'تعذّر إنشاء الحساب', 'err');
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function accountPasswordModal(acc) {
+    U.modal({
+      title: 'كلمة مرور جديدة — ' + acc.full_name,
+      body: '<form id="account-pw-form" autocomplete="off">' +
+        U.field('كلمة المرور الجديدة', '<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" placeholder="8 أحرف على الأقل">') +
+        '<div class="small muted">الحساب هيفضل زي ما هو، كلمة المرور بس اللي هتتغير.</div></form>',
+      footer: '<button class="btn" type="button" data-submit="account-pw">حفظ</button>' +
+        '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+    });
+    const back = document.querySelector('.modal-back');
+    back.querySelector('[data-submit="account-pw"]').addEventListener('click', async () => {
+      const val = String((document.querySelector('#account-pw-form [name="password"]') || {}).value || '');
+      const btn = back.querySelector('[data-submit="account-pw"]');
+      btn.disabled = true;
+      try {
+        await Store.setAccountPassword(acc.id, val);
+        U.closeModal();
+        U.toast('تم تغيير كلمة المرور', 'ok');
+      } catch (err) {
+        U.toast(err.message || 'تعذّر التغيير', 'err');
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function myEvalModal(evId) {
+    const data = S.data;
+    const ev = (data.evaluations || []).find((x) => x.id === evId);
+    if (!ev) return;
+    const p = (data.periods || []).find((x) => x.id === ev.period_id) || {};
+    const crit = (data.criteria || []).slice().sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    const byId = {};
+    (ev.scores || []).forEach((s) => { byId[s.criterion_id] = Number(s.score); });
+    const tot = (window.Views && Views.totalsOf) ? Views.totalsOf(data, ev) : { total: 0, max: 0, pct: 0 };
+    const rows = crit.filter((c) => byId[c.id] !== undefined).map((c) =>
+      '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(c.name) + '</div></div>' +
+      '<div class="crit-score"><b>' + U.num(byId[c.id], 1) + '</b> <span class="muted">من ' + U.num(c.max_score, 0) + '</span></div></div>'
+    ).join('');
+    U.modal({
+      title: p.name || 'تقييم',
+      body: '<div class="score-summary" style="margin:0 0 10px"><span>الإجمالي</span>' +
+        '<span class="big">' + U.num(tot.total, 1) + '</span><span class="muted">من ' + U.num(tot.max, 0) + '</span>' +
+        '<span class="spacer"></span><span>النسبة</span><span class="big">' + U.num(tot.pct, 1) + '%</span></div>' +
+        (rows || '<div class="small muted">لا توجد درجات مسجلة.</div>') +
+        (ev.notes ? '<div class="alert info" style="margin-top:10px">' + esc(ev.notes) + '</div>' : '') +
+        '<div class="small muted" style="margin-top:8px">' +
+        (ev.evaluated_at ? 'تاريخ التقييم: ' + U.date(ev.evaluated_at) : '') +
+        (ev.evaluator_name ? ' · المُقيِّم: ' + esc(ev.evaluator_name) : '') + '</div>',
+      footer: '<button class="btn ghost" type="button" data-modal-close>إغلاق</button>'
+    });
+  }
   function teacherModal(t) {
     const isEdit = !!(t && t.id);
     const d = t || { status: 'active' };
@@ -456,6 +582,32 @@
       catch (err) { U.toast(err.message || 'تعذّر الحذف', 'err'); }
       return;
     }
+    if (a === 'add-account') { accountModal(); return; }
+    if (a === 'reset-account') {
+      const acc = (S.data.accounts || []).find((x) => x.id === id);
+      if (acc) accountPasswordModal(acc);
+      return;
+    }
+    if (a === 'toggle-account') {
+      const acc = (S.data.accounts || []).find((x) => x.id === id);
+      if (!acc) return;
+      const next = acc.is_active === false;
+      const ok = await U.confirm((next ? 'تفعيل' : 'إيقاف') + ' حساب "' + acc.full_name + '"؟', { yes: next ? 'تفعيل' : 'إيقاف' });
+      if (!ok) return;
+      try { await Store.setAccountActive(id, next); U.toast(next ? 'تم التفعيل' : 'تم الإيقاف', 'ok'); await refresh(); }
+      catch (err) { U.toast(err.message || 'تعذّر التغيير', 'err'); }
+      return;
+    }
+    if (a === 'delete-account') {
+      const acc = (S.data.accounts || []).find((x) => x.id === id);
+      if (!acc) return;
+      const ok = await U.confirm('حذف حساب "' + acc.full_name + '" نهائيًا؟', { yes: 'حذف الحساب' });
+      if (!ok) return;
+      try { await Store.deleteAccount(id); U.toast('تم حذف الحساب', 'ok'); await refresh(); }
+      catch (err) { U.toast(err.message || 'تعذّر الحذف', 'err'); }
+      return;
+    }
+    if (a === 'my-eval') { myEvalModal(id); return; }
   });
 
   document.addEventListener('change', (e) => {
@@ -494,7 +646,7 @@
         await Store.signIn(fd.get('email'), fd.get('password'));
         await loadData();
         S.booting = false;
-        go('#/dashboard');
+        go(isTeacher() ? '#/me' : '#/dashboard');
         render();
       } catch (err) {
         renderAuth(err.friendly ? err.message : (err.message || 'تعذّر تسجيل الدخول'));
@@ -655,6 +807,14 @@
           return;
         }
         if (sess) {
+          try {
+            await Store.loadProfile();
+          } catch (pErr) {
+            await Store.signOut();
+            S.booting = false;
+            renderAuth(pErr.friendly ? pErr.message : (pErr.message || 'تعذّر تحميل صلاحيات الحساب'));
+            return;
+          }
           await loadData();
           S.booting = false;
           S.route = parseHash();

@@ -99,7 +99,14 @@ window.DEMO = (function () {
     };
   }
 
+  const accounts = [
+    { id: 'acc1', full_name: 'إدارة الأكاديمية', username: 'admin', role: 'admin', teacher_id: null, teacher_name: null, email: 'admin@tahfeez.local', is_active: true, created_at: '2026-11-01T09:00:00Z' },
+    { id: 'acc2', full_name: 'أحمد سيد حسن', username: 'ahmed', role: 'teacher', teacher_id: 't3', teacher_name: 'أحمد سيد حسن', email: 'ahmed@tahfeez.local', is_active: true, created_at: '2026-11-20T10:15:00Z' },
+    { id: 'acc3', full_name: 'يوسف علي الشريف', username: 'youssef', role: 'teacher', teacher_id: 't5', teacher_name: 'يوسف علي الشريف', email: 'youssef@tahfeez.local', is_active: false, created_at: '2026-11-25T12:30:00Z' }
+  ];
+
   return {
+    accounts: accounts,
     settings: { id: 1, academy_name: 'أكاديمية تحفيظ القرآن (بيانات تجريبية)', passing_score: 70, ranking_method: 'percentage' },
     teachers: teachers,
     criteria: criteria,
