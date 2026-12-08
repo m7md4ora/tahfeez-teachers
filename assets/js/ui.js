@@ -76,6 +76,12 @@
         '</div>';
       document.body.appendChild(back);
       document.body.style.overflow = 'hidden';
+      /* Enter داخل أي نموذج في النافذة = زر الحفظ، مش إعادة تحميل الصفحة */
+      back.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const btn = back.querySelector('[data-submit],[data-yes]');
+        if (btn) btn.click();
+      });
       back.addEventListener('click', (e) => {
         if (e.target === back || e.target.closest('[data-modal-close]')) UI.closeModal();
       });
