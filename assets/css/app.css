@@ -517,6 +517,56 @@ td.num,th.num{text-align:center;font-variant-numeric:tabular-nums}
   .btn{padding:9px 13px;font-size:13.5px}
   .list-end .badge.status.ok{display:none}
 }
+/* ---------- ضبط التايبوغرافي على الموبايل والتابلت ---------- */
+@media (max-width:900px){
+  :root{
+    --fs-xs:11px; --fs-sm:12px; --fs-base:13.5px; --fs-md:14.5px;
+    --fs-lg:17px; --fs-xl:19px; --fs-2xl:23px;
+  }
+  body{font-size:13.5px;line-height:1.6}
+  h1,h2,h3,h4{font-weight:600;letter-spacing:0;line-height:1.4}
+  .page-title,.page-head .page-title{font-size:17px;font-weight:600;letter-spacing:0;line-height:1.35}
+  .page-sub{font-size:11.5px;line-height:1.5}
+  .topbar-title{font-size:14px;font-weight:600;letter-spacing:0;line-height:1.35}
+  .topbar-sub{font-size:11px}
+  /* أيقونات: مقاس موحد ومسافة واضحة عن النص */
+  .ico-svg{width:16px;height:16px;stroke-width:1.7}
+  .btn{gap:7px}
+  .btn .ico-svg{width:15px;height:15px}
+  .btn.sm .ico-svg{width:14px;height:14px}
+  .card-head h3{gap:7px;font-weight:600;font-size:13.5px;line-height:1.45}
+  .card-head h3 .ico-svg{width:16px;height:16px}
+  .kpi{padding:10px 11px;gap:0 8px}
+  .kpi-ico{width:30px;height:30px;flex:0 0 30px;border-radius:9px}
+  .kpi-ico .ico-svg{width:15px;height:15px}
+  .kpi-label{font-size:11.5px;font-weight:500;line-height:1.35}
+  .kpi-value{font-size:17px;font-weight:600;letter-spacing:0;line-height:1.25}
+  .kpi-note{font-size:10.5px;line-height:1.45}
+  .podium-name{font-size:12.5px;font-weight:600;line-height:1.45}
+  .podium-score b{font-size:16px;font-weight:600;letter-spacing:0}
+  .podium-score span{font-size:10.5px}
+  .rank{font-weight:600;font-size:12px}
+  .avatar{font-weight:600}
+  .list-row{gap:10px;padding:10px 12px}
+  .list-title{font-weight:600;font-size:13.5px;line-height:1.45}
+  .list-sub{font-size:11.5px;line-height:1.5}
+  .score-mini b{font-weight:600;font-size:13px;letter-spacing:0}
+  .badge{font-weight:600;font-size:10.5px;padding:2px 8px}
+  .crit-name{font-weight:600;font-size:13px;line-height:1.5}
+  .crit-max,.crit-row .small{font-size:11px}
+  .score-summary .big{font-weight:600;font-size:18px;letter-spacing:0}
+  .score-summary span{font-size:11.5px}
+  .bottomnav .bn{font-size:10px;font-weight:600;gap:2px}
+  .bottomnav .bn .ico svg{width:20px;height:20px}
+  .small,.muted{font-size:11.5px}
+  .form-actions .btn{font-size:13px}
+}
+@media (max-width:520px){
+  .kpi-value{font-size:16.5px}
+  .page-title,.page-head .page-title{font-size:16.5px}
+  .list-title{font-size:13px}
+}
+
 @media print{
   .sidebar,.topbar,.bottomnav,.page-actions,.demo-strip{display:none !important}
   .content{padding:0}
