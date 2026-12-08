@@ -101,7 +101,7 @@
       '<div class="main">' +
       '<div class="topbar"><div><div class="topbar-title">' + esc(pageTitle) + '</div>' +
       '<div class="topbar-sub">' + esc(academy) + '</div></div>' +
-      '<button class="iconbtn" data-action="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">' + U.icon('logout') + '</button></div>' +
+      '<button class="iconbtn tall" data-action="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">' + U.icon('logout') + '<span>خروج</span></button></div>' +
       '<div class="content" id="content">' + content + '</div>' +
       '</div></div>' +
       '<nav class="bottomnav">' + navItems('bn') + '</nav>';
