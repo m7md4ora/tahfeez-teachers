@@ -48,13 +48,7 @@
 .iv-tab.active .iv-count { background: #14A085; color: #fff; }
 
 /* جدول المرشحين: صف واحد لكل معلم */
-.iv-table {
-  background: #fff;
-  border: 1px solid #E6EDF4;
-  border-radius: 16px;
-  overflow: hidden;
-  box-shadow: 0 1px 2px rgba(11, 31, 51, .04);
-}
+.iv-table { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
 .iv-thead,
 .iv-trow {
   display: grid;
@@ -62,12 +56,31 @@
   align-items: center;
   gap: 10px;
   padding: 0 14px;
+  padding-inline-start: 12px;
 }
-.iv-thead { background: #F6F9FC; border-bottom: 1px solid #E6EDF4; min-height: 40px; }
+.iv-thead {
+  background: #F6F9FC;
+  border: 1px solid #E6EDF4;
+  border-inline-start: 4px solid transparent;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  min-height: 40px;
+}
 .iv-thead span { font-size: 11.5px; font-weight: 800; color: #7C90A6; }
-.iv-trow { min-height: 54px; border-bottom: 1px solid #F0F4F9; transition: background .12s; }
-.iv-trow:last-child { border-bottom: 0; }
-.iv-trow:hover { background: #F8FBFD; }
+.iv-trow {
+  min-height: 56px;
+  background: #fff;
+  border: 1px solid #E6EDF4;
+  border-inline-start: 4px solid #D6E2EE;
+  border-radius: 12px;
+  margin-bottom: 9px;
+  transition: box-shadow .12s;
+}
+.iv-trow:last-child { margin-bottom: 0; }
+.iv-trow:hover { box-shadow: 0 2px 10px rgba(11, 31, 51, .08); }
+.iv-trow.ok { background: #F3FBF7; border-color: #CBEBD9; border-inline-start-color: #1FB855; }
+.iv-trow.no { background: #FEF5F5; border-color: #F6D6D6; border-inline-start-color: #E5484D; }
+.iv-trow.wait { background: #FFFAF0; border-color: #F2E2BC; border-inline-start-color: #E9A200; }
 .c-name { min-width: 0; }
 .c-name .lnk-name {
   border: 0;

@@ -9,7 +9,7 @@
   const STATUS = {
     pending: { label: 'تحت التقييم', cls: 'warn' },
     accepted: { label: 'مقبول', cls: 'ok' },
-    rejected: { label: 'مرفوض', cls: 'mut' }
+    rejected: { label: 'مرفوض', cls: 'danger' }
   };
   const stLabel = (s) => (STATUS[s] || STATUS.pending).label;
   const stCls = (s) => (STATUS[s] || STATUS.pending).cls;
@@ -85,7 +85,8 @@
       const done = c.applied_at ? 'أرسل الفورم' : 'لسه مأرسلش';
       const answered = ans.filter((a) => a.value_bool === true || a.value_bool === false ||
         (a.value_text || '').trim() !== '').length;
-      return '<div class="iv-trow">' +
+      const rowTone = { accepted: 'ok', rejected: 'no', pending: 'wait' }[c.status] || 'wait';
+      return '<div class="iv-trow ' + rowTone + '">' +
         '<div class="c-name"><button type="button" class="lnk-name" data-action="iv-open" data-id="' + esc(c.id) + '">' +
         esc(c.full_name) + '</button></div>' +
         '<div class="c-phone">' + esc(c.phone || '—') + '</div>' +
