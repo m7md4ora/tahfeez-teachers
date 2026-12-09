@@ -139,7 +139,7 @@
   function dashboard(S) {
     const data = S.data;
     if (!(data.periods || []).length) {
-      return head('لوحة النتائج', 'ابدأ بإضافة فترة تقييم ثم أضف المعلمين.',
+      return head('لوحة النتائج', S.publicRead ? 'لسه مفيش فترة تقييم متسجلة.' : 'ابدأ بإضافة فترة تقييم ثم أضف المعلمين.',
         '<button class="btn" data-action="add-period">+ فترة تقييم</button>') +
         '<div class="card">' + emptyState('calendar', 'لا توجد فترات تقييم بعد',
           'الفترة هي الإطار الزمني الذي تُسجَّل فيه التقييمات.',
@@ -232,7 +232,7 @@
         '</div></div>';
     }).join('') + '</div>'
       : emptyState('users', q || st !== 'all' ? 'لا نتائج مطابقة' : 'لا يوجد معلمون بعد',
-        q || st !== 'all' ? 'جرّب كلمة بحث أخرى أو غيّر الفلتر.' : 'أضف أول معلم من الزر أعلى الصفحة.',
+        q || st !== 'all' ? 'جرّب كلمة بحث أخرى أو غيّر الفلتر.' : (S.publicRead ? 'لسه مفيش معلمين متسجلين.' : 'أضف أول معلم من الزر أعلى الصفحة.'),
         q || st !== 'all' ? '' : '<div class="mt16"><button class="btn" data-action="add-teacher">إضافة معلم</button></div>');
 
     return head('المعلمون', U.int((data.teachers || []).length) + ' معلم مسجّل', '') +
