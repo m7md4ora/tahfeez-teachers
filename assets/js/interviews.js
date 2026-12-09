@@ -148,20 +148,21 @@
       '<button class="btn ghost" data-action="go" data-href="#/interviews">' + I('back') + 'رجوع</button>') +
       '<form id="iv-form" data-id="' + esc(c ? c.id : '') + '" autocomplete="off">' +
       '<div class="card mb16"><div class="card-body">' +
-      '<div class="grid2">' +
+      '<div class="grid3">' +
       '<div class="field"><label>الاسم *</label><input class="input" name="full_name" required value="' + esc(c ? c.full_name : '') + '" placeholder="اسم المرشح"></div>' +
       '<div class="field"><label>التليفون *</label><input class="input" name="phone" required inputmode="tel" value="' + esc(c ? c.phone : '') + '" placeholder="01xxxxxxxxx"></div>' +
-      '</div>' +
-      '<div class="grid2">' +
       '<div class="field"><label>تاريخ الانترفيو</label><input class="input" type="date" name="interviewed_at" value="' + esc(c ? (c.interviewed_at || '') : new Date().toISOString().slice(0, 10)) + '"></div>' +
-      '<div class="field"><label>النتيجة</label><div class="iv-seg" data-status>' + statusSeg + '</div>' +
-      '<input type="hidden" name="status" value="' + status + '"></div>' +
       '</div></div></div>' +
       '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'أسئلة الانترفيو</h3><span class="spacer"></span>' +
       '<span class="small muted">' + U.int(activeQs(S).length) + ' سؤال</span></div>' +
       '<div class="card-body tight">' + (qs || emptyState('list', 'مفيش أسئلة', 'ضيف الأسئلة من الإدارة.', '')) + '</div></div>' +
       '<div class="card mb16"><div class="card-body"><div class="field"><label>ملاحظات</label>' +
       '<textarea class="input" name="notes" rows="3" placeholder="أي حاجة عايز تفتكرها عن المرشح">' + esc(c && c.notes ? c.notes : '') + '</textarea></div></div></div>' +
+      '<div class="card mb16"><div class="card-body"><div class="field"><label>النتيجة</label>' +
+      '<div class="iv-seg" data-status>' + statusSeg + '</div>' +
+      '<input type="hidden" name="status" value="' + status + '">' +
+      '<div class="small muted" style="margin-top:8px">اختار النتيجة بعد ما تخلص الأسئلة والملاحظات.</div>' +
+      '</div></div></div>' +
       '<div class="row"><button class="btn" type="submit">' + I('save') + 'حفظ</button>' +
       '<button class="btn ghost" type="button" data-action="go" data-href="#/interviews">إلغاء</button></div>' +
       '</form>' + linkBox +
