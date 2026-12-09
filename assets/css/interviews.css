@@ -4,61 +4,99 @@
 
 .iv-tabs {
   display: flex;
-  gap: 6px;
-  background: #EEF3F8;
+  gap: 4px;
+  background: #EDF2F8;
   padding: 5px;
-  border-radius: 12px;
-  margin-bottom: 14px;
+  border-radius: 14px;
+  margin-bottom: 16px;
   overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.iv-tabs::-webkit-scrollbar { display: none; }
 .iv-tab {
   flex: 1 0 auto;
   border: 0;
   background: transparent;
-  color: #41586F;
+  color: #56708A;
   font: inherit;
   font-weight: 700;
   font-size: 13px;
-  padding: 9px 12px;
-  border-radius: 9px;
+  padding: 10px 12px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 7px;
   cursor: pointer;
   white-space: nowrap;
+  transition: background .15s, color .15s, box-shadow .15s;
 }
-.iv-tab.active { background: #fff; color: #0B1F33; box-shadow: 0 1px 3px rgba(11,31,51,.12); }
+.iv-tab.active { background: #fff; color: #0B1F33; box-shadow: 0 2px 6px rgba(11,31,51,.10); }
 .iv-count {
-  background: #DFE8F1;
-  color: #41586F;
+  background: #DDE6F0;
+  color: #56708A;
   border-radius: 20px;
-  padding: 1px 7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
   font-size: 11px;
   font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 .iv-tab.active .iv-count { background: #14A085; color: #fff; }
 
-.iv-row { grid-template-columns: auto 1fr auto; }
-.iv-row .list-end { gap: 6px; }
-.iv-row .list-end .badge { margin-inline-start: 2px; }
+/* كارت المرشح */
+.iv-row { grid-template-columns: auto 1fr auto; align-items: center; padding: 14px; gap: 12px; }
+.iv-row .avatar {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 14px;
+  font-size: 15px;
+  background: linear-gradient(180deg, #E7F5F2, #D6EFEA);
+  color: #0E8574;
+}
+.iv-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.iv-top .list-title { font-size: 15.5px; font-weight: 800; color: #0B1F33; line-height: 1.5; }
+.iv-top .badge { font-size: 11px; padding: 2px 8px; }
+.iv-phone {
+  direction: ltr;
+  text-align: right;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #123A5C;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+.iv-row .list-sub { font-size: 12px; color: #7C90A6; margin-top: 4px; }
+.iv-row .list-end { gap: 7px; }
+.iv-row .iconbtn { width: 38px; height: 38px; border-radius: 11px; }
+
+/* زرار واتساب */
 .btn.wa {
   background: #25D366;
   border-color: #25D366;
   color: #fff;
   text-decoration: none;
-  gap: 5px;
-  padding: 7px 11px;
-  font-size: 12.5px;
+  gap: 6px;
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(37, 211, 102, .28);
 }
-.btn.wa .ico-svg { width: 15px; height: 15px; }
-.btn.wa:hover { background: #1FB855; }
+.btn.wa .ico-svg { width: 17px; height: 17px; }
+.btn.wa:hover { background: #1FB959; border-color: #1FB959; }
 
-.iv-q { padding: 13px 16px; border-bottom: 1px solid #EDF2F7; }
+.iv-q { padding: 14px 16px; border-bottom: 1px solid #EDF2F7; }
 .iv-q:last-child { border-bottom: 0; }
-.iv-q-text { font-size: 14px; font-weight: 700; color: #0B1F33; margin-bottom: 9px; line-height: 1.75; }
+.iv-q-text { font-size: 14px; font-weight: 700; color: #0B1F33; margin-bottom: 10px; line-height: 1.75; }
 
-.iv-seg { display: inline-flex; background: #EEF3F8; border-radius: 10px; padding: 4px; gap: 4px; }
+.iv-seg { display: inline-flex; background: #EEF3F8; border-radius: 11px; padding: 4px; gap: 4px; }
 .iv-seg-btn {
   border: 0;
   background: transparent;
@@ -66,9 +104,11 @@
   font: inherit;
   font-weight: 700;
   font-size: 13px;
-  padding: 8px 16px;
-  border-radius: 8px;
+  min-width: 74px;
+  padding: 9px 16px;
+  border-radius: 9px;
   cursor: pointer;
+  transition: background .15s, color .15s;
 }
 .iv-seg-btn.on { background: #14A085; color: #fff; }
 .iv-seg[data-status] .iv-seg-btn.on { background: #0B1F33; }
@@ -136,3 +176,8 @@
   padding: 14px 14px 4px;
   text-transform: none;
 }
+
+/* اختيار النتيجة في آخر الفورم */
+.iv-result .iv-seg { display: flex; width: 100%; }
+.iv-result .iv-seg-btn { flex: 1; }
+.iv-result .iv-seg-btn.on { box-shadow: 0 2px 8px rgba(11, 31, 51, .18); }

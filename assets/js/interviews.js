@@ -80,15 +80,15 @@
       return '<div class="list-row iv-row">' +
         '<div class="avatar">' + esc(U.initials(c.full_name)) + '</div>' +
         '<div class="list-main" data-action="iv-open" data-id="' + esc(c.id) + '">' +
-        '<div class="list-title">' + esc(c.full_name) + '</div>' +
-        '<div class="list-sub">' + esc(c.phone || '') + (c.interviewed_at ? ' · ' + U.date(c.interviewed_at) : '') +
-        ' · ' + done + '</div></div>' +
+        '<div class="iv-top"><span class="list-title">' + esc(c.full_name) + '</span>' +
+        '<span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span></div>' +
+        '<div class="iv-phone">' + esc(c.phone || '—') + '</div>' +
+        '<div class="list-sub">' + (c.interviewed_at ? U.date(c.interviewed_at) + ' · ' : '') + done + '</div></div>' +
         '<div class="list-end">' +
-        '<span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span>' +
         (c.status === 'accepted'
-          ? '<a class="btn sm wa" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="واتساب">' + I('mail') + 'واتساب</a>'
+          ? '<a class="btn wa" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="فتح واتساب">' + I('whatsapp') + '<span>واتساب</span></a>'
           : '') +
-        '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="فتح" title="فتح">' + I('edit') + '</button>' +
+        '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
         '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
         '</div></div>';
     }).join('') + '</div>'
@@ -158,7 +158,7 @@
       '<div class="card-body tight">' + (qs || emptyState('list', 'مفيش أسئلة', 'ضيف الأسئلة من الإدارة.', '')) + '</div></div>' +
       '<div class="card mb16"><div class="card-body"><div class="field"><label>ملاحظات</label>' +
       '<textarea class="input" name="notes" rows="3" placeholder="أي حاجة عايز تفتكرها عن المرشح">' + esc(c && c.notes ? c.notes : '') + '</textarea></div></div></div>' +
-      '<div class="card mb16"><div class="card-body"><div class="field"><label>النتيجة</label>' +
+      '<div class="card mb16 iv-result"><div class="card-body"><div class="field"><label>النتيجة</label>' +
       '<div class="iv-seg" data-status>' + statusSeg + '</div>' +
       '<input type="hidden" name="status" value="' + status + '">' +
       '<div class="small muted" style="margin-top:8px">اختار النتيجة بعد ما تخلص الأسئلة والملاحظات.</div>' +
@@ -231,11 +231,16 @@
         line.push(q.kind === 'text' ? (a.value_text || '')
           : (a.value_bool === true ? 'نعم' : a.value_bool === false ? 'لا' : ''));
       });
-      line.push(waLink(S, c));
+      line.push('');
       aoa.push(line);
     });
     const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols'] = header.map((h, i) => ({ wch: i === 0 ? 24 : (i === header.length - 1 ? 60 : 18) }));
+    const waCol = header.length - 1;
+    rows.forEach((c, i) => {
+      const addr = XLSX.utils.encode_cell({ r: i + 1, c: waCol });
+      ws[addr] = { t: 's', v: 'فتح واتساب', l: { Target: waLink(S, c), Tooltip: 'افتح محادثة واتساب' } };
+    });
+    ws['!cols'] = header.map((h, i) => ({ wch: i === 0 ? 22 : (i === 1 ? 15 : (i === 5 ? 26 : (i === waCol ? 15 : (i < 6 ? 13 : 16)))) }));
     if (!ws['!views']) ws['!views'] = [{ RTL: true }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'الانترفيو');
