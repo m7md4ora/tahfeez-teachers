@@ -48,8 +48,8 @@
     'add-teacher', 'edit-teacher', 'delete-teacher',
     'add-criterion', 'edit-criterion', 'delete-criterion',
     'add-account', 'delete-account', 'toggle-account', 'reset-account',
-    'iv-add', 'iv-del', 'iv-q-add', 'iv-q-edit', 'iv-q-del',
-    'iv-yn', 'iv-status', 'step', 'logout'
+    'iv-del', 'iv-q-add', 'iv-q-edit', 'iv-q-del',
+    'logout'
   ];
   const READONLY_MSG = 'العرض العام للقراءة فقط — سجّل الدخول عشان تعدّل.';
 
@@ -61,7 +61,11 @@
       root.querySelectorAll('[data-action]').forEach((el) => {
         if (WRITE_ACTIONS.indexOf(el.dataset.action) >= 0) el.remove();
       });
-      root.querySelectorAll('button[type="submit"]').forEach((el) => el.remove());
+      root.querySelectorAll('button[type="submit"]').forEach((el) => {
+        const f = el.closest('form');
+        if (f && f.id === 'iv-form') return;
+        el.remove();
+      });
       return root.innerHTML;
     } catch (e) { return html; }
   }
@@ -74,7 +78,7 @@
       'saveSettings', 'saveTeacher', 'deleteTeacher', 'saveTeacherCriteria',
       'saveCriterion', 'deleteCriterion', 'savePeriod', 'deletePeriod',
       'saveEvaluation', 'saveInterviewQuestion', 'deleteInterviewQuestion',
-      'saveCandidate', 'deleteCandidate'
+      'deleteCandidate'
     ].forEach((k) => {
       if (typeof Store[k] === 'function') {
         Store[k] = async function () {
@@ -161,7 +165,7 @@
     const pageTitle = (window.Views && Views.lastTitle && Views.lastTitle()) || current.label;
 
     return (demo ? '<div class="demo-strip">وضع العرض التجريبي — البيانات المعروضة تجريبية ولا تُحفظ ولا تُرسل لقاعدة البيانات</div>' : '') +
-      (pub ? '<div class="demo-strip">عرض عام — كل الصفحات مفتوحة للقراءة فقط بدون تسجيل دخول</div>' : '') +
+      (pub ? '<div class="demo-strip">عرض عام — كل الصفحات للقراءة فقط، وتسجيل الانترفيو مفتوح لأي حد بدون تسجيل دخول</div>' : '') +
       '<div class="shell">' +
       '<aside class="sidebar">' +
       '<div class="brand"><div class="brand-mark">HR</div><div><div class="brand-name">متابعة جودة المعلمين</div>' +
@@ -708,7 +712,7 @@
 
   document.addEventListener('submit', async (e) => {
     const form = e.target;
-    if (S.publicRead) {
+    if (S.publicRead && form.id !== 'iv-form') {
       e.preventDefault();
       U.toast(READONLY_MSG, 'err');
       return;

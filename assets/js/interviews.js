@@ -99,8 +99,8 @@
         '<div class="c-act">' +
         '<a class="btn wa' + (c.status === 'accepted' ? '' : ' soft') + '" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="فتح واتساب" title="فتح واتساب">' +
         I('whatsapp') + '<span>واتساب</span></a>' +
-        (pub ? '' : '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
-          '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>') +
+        '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
+        (pub ? '' : '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>') +
         '</div></div>';
     }).join('') + '</div>'
       : emptyState('users', tab === 'all' ? 'مفيش مرشحين لسه' : 'مفيش حد في الحالة دي',
@@ -108,7 +108,7 @@
 
     return head('الانترفيو', U.int(all.length) + ' مرشح · ' + U.int(counts.accepted) + ' مقبول',
       '<button class="btn ghost" data-action="iv-export">' + I('save') + 'تصدير Excel</button>' +
-      (pub ? '' : '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>')) +
+      '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>') +
       '<div class="iv-tabs">' + tabs + '</div>' + body +
       '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
   }
