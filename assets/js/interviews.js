@@ -220,7 +220,7 @@
     if (!rows.length) { U.toast('مفيش مرشحين للتصدير', 'err'); return; }
     const header = ['الاسم', 'التليفون', 'تاريخ الانترفيو', 'النتيجة', 'أرسل الفورم', 'ملاحظات']
       .concat(qs.map((q) => q.text))
-      .concat(['لينك واتساب']);
+      .concat(['واتساب']);
     const aoa = [header];
     rows.forEach((c) => {
       const ans = answersOf(S, c.id);
