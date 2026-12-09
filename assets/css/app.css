@@ -54,10 +54,10 @@
   --radius-xl:24px;
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-7:32px;
   /* type */
-  --fs-xs:11.5px;
-  --fs-sm:12.5px;
-  --fs-base:14.5px;
-  --fs-md:16px;
+  --fs-xs:12px;
+  --fs-sm:13px;
+  --fs-base:15.5px;
+  --fs-md:17px;
   --fs-lg:19px;
   --fs-xl:23px;
   --fs-2xl:28px;
@@ -80,11 +80,11 @@
 html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{
-  font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;
+  font-family:'Tajawal',system-ui,Tahoma,'Segoe UI',Arial,sans-serif;
   background:var(--bg);
   color:var(--ink-900);
   font-size:var(--fs-base);
-  line-height:1.65;
+  line-height:1.6;
   -webkit-font-smoothing:antialiased;
 }
 h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.35;letter-spacing:-.1px}
