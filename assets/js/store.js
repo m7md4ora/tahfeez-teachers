@@ -151,26 +151,38 @@
     },
 
     /* ---------------- reads ---------------- */
-    /* قراءة عامة (بدون تسجيل دخول): قسم الانترفيو فقط */
+    /* قراءة عامة (بدون تسجيل دخول): كل بيانات النظام ما عدا الحسابات */
     async loadPublic() {
       const sb = this.sb;
       if (!sb) throw err('لا يوجد اتصال بقاعدة البيانات.');
-      const [iq, ic, ia] = await Promise.all([
+      const [st, te, cr, pe, ev, tc, iq, ic, ia] = await Promise.all([
+        sb.from('settings').select('*').eq('id', 1).maybeSingle(),
+        sb.from('teachers').select('*').order('full_name'),
+        sb.from('criteria').select('*').order('sort_order'),
+        sb.from('periods').select('*').order('start_date', { ascending: false }),
+        sb.from('evaluations').select('*, evaluation_scores(criterion_id, score)'),
+        sb.from('teacher_criteria').select('*'),
         sb.from('interview_questions').select('*').order('sort_order'),
         sb.from('interview_candidates').select('*').order('created_at', { ascending: false }),
-        sb.from('interview_answers').select('candidate_id, question_id, value_bool, value_text')
+        sb.from('interview_answers').select('*')
       ]);
+      wrap(st.error, 'تعذّر تحميل الإعدادات');
+      wrap(te.error, 'تعذّر تحميل بيانات المعلمين');
+      wrap(cr.error, 'تعذّر تحميل بنود التقييم');
+      wrap(pe.error, 'تعذّر تحميل الفترات');
+      wrap(ev.error, 'تعذّر تحميل التقييمات');
+      wrap(tc.error, 'تعذّر تحميل بنود المعلمين');
       wrap(iq.error, 'تعذّر تحميل أسئلة الانترفيو');
       wrap(ic.error, 'تعذّر تحميل المرشحين');
       wrap(ia.error, 'تعذّر تحميل إجابات الانترفيو');
       return {
         accounts: [],
-        settings: { id: 1, academy_name: '', passing_score: 70, ranking_method: 'percentage' },
-        teachers: [],
-        criteria: [],
-        periods: [],
-        evaluations: [],
-        teacherCriteria: [],
+        settings: st.data || { id: 1, academy_name: '', passing_score: 70, ranking_method: 'percentage' },
+        teachers: te.data || [],
+        criteria: cr.data || [],
+        periods: pe.data || [],
+        teacherCriteria: tc.data || [],
+        evaluations: ev.data || [],
         interviewQuestions: iq.data || [],
         interviewCandidates: ic.data || [],
         interviewAnswers: ia.data || []

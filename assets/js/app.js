@@ -36,10 +36,54 @@
   }
 
   function navList() {
-    if (S.publicRead) return NAV.filter((n) => n.key === 'interviews');
+    if (S.publicRead) return NAV;
     if (isTeacher()) return MY_NAV;
     const r = (Store.role ? Store.role() : 'admin');
     return NAV.filter((n) => (n.roles || ['admin', 'supervisor', 'viewer']).indexOf(r) >= 0);
+  }
+
+  /* ---------------- العرض العام (بدون تسجيل دخول) ---------------- */
+  const WRITE_ACTIONS = [
+    'add-period', 'edit-period', 'delete-period',
+    'add-teacher', 'edit-teacher', 'delete-teacher',
+    'add-criterion', 'edit-criterion', 'delete-criterion',
+    'add-account', 'delete-account', 'toggle-account', 'reset-account',
+    'iv-add', 'iv-del', 'iv-q-add', 'iv-q-edit', 'iv-q-del',
+    'iv-yn', 'iv-status', 'step', 'logout'
+  ];
+  const READONLY_MSG = 'العرض العام للقراءة فقط — سجّل الدخول عشان تعدّل.';
+
+  /* يشيل من الصفحة أي زر بيكتب أو بيعدّل، ويسيب القراءة والتنقل */
+  function stripWrites(html) {
+    try {
+      const doc = new DOMParser().parseFromString('<div id="pr-root">' + html + '</div>', 'text/html');
+      const root = doc.getElementById('pr-root');
+      root.querySelectorAll('[data-action]').forEach((el) => {
+        if (WRITE_ACTIONS.indexOf(el.dataset.action) >= 0) el.remove();
+      });
+      root.querySelectorAll('button[type="submit"]').forEach((el) => el.remove());
+      return root.innerHTML;
+    } catch (e) { return html; }
+  }
+
+  /* قفل الكتابة في طبقة البيانات كمان (حماية إضافية) */
+  function lockWrites() {
+    [
+      'changePassword', 'updatePassword', 'resetPassword', 'signOut',
+      'createAccount', 'setAccountPassword', 'setAccountActive', 'deleteAccount',
+      'saveSettings', 'saveTeacher', 'deleteTeacher', 'saveTeacherCriteria',
+      'saveCriterion', 'deleteCriterion', 'savePeriod', 'deletePeriod',
+      'saveEvaluation', 'saveInterviewQuestion', 'deleteInterviewQuestion',
+      'saveCandidate', 'deleteCandidate'
+    ].forEach((k) => {
+      if (typeof Store[k] === 'function') {
+        Store[k] = async function () {
+          const e = new Error(READONLY_MSG);
+          e.friendly = true;
+          throw e;
+        };
+      }
+    });
   }
 
   /* ---------------- التوجيه ---------------- */
@@ -117,7 +161,7 @@
     const pageTitle = (window.Views && Views.lastTitle && Views.lastTitle()) || current.label;
 
     return (demo ? '<div class="demo-strip">وضع العرض التجريبي — البيانات المعروضة تجريبية ولا تُحفظ ولا تُرسل لقاعدة البيانات</div>' : '') +
-      (pub ? '<div class="demo-strip">عرض عام — قسم الانترفيو مفتوح بدون تسجيل دخول (قراءة فقط)</div>' : '') +
+      (pub ? '<div class="demo-strip">عرض عام — كل الصفحات مفتوحة للقراءة فقط بدون تسجيل دخول</div>' : '') +
       '<div class="shell">' +
       '<aside class="sidebar">' +
       '<div class="brand"><div class="brand-mark">HR</div><div><div class="brand-name">متابعة جودة المعلمين</div>' +
@@ -226,12 +270,11 @@
     if (S.recovery) { renderRecovery(); return; }
     if (!S.data) { renderAuth(); return; }
     S.route = parseHash();
-    if (S.publicRead && S.route.name !== 'interviews') S.route = { name: 'interviews', params: {} };
     if (S.route.name === 'apply') { renderPublic(S.route.params.token); return; }
     if (isTeacher() && S.route.name !== 'me') S.route = { name: 'me', params: {} };
     if (!isTeacher() && S.route.name === 'me' && Store.mode !== 'demo') S.route = { name: 'dashboard', params: {} };
     document.getElementById('app').className = '';
-    document.getElementById('app').innerHTML = shell(contentFor());
+    document.getElementById('app').innerHTML = shell(S.publicRead ? stripWrites(contentFor()) : contentFor());
     if (S.focusSearch) {
       const el = document.querySelector('[data-action="search"]');
       if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; }
@@ -512,6 +555,11 @@
     const el = e.target.closest('[data-action]');
     if (!el) return;
     const a = el.dataset.action;
+    if (S.publicRead && WRITE_ACTIONS.indexOf(a) >= 0) {
+      e.preventDefault();
+      U.toast(READONLY_MSG, 'err');
+      return;
+    }
     const id = el.dataset.id;
 
     if (window.Interviews && window.Interviews.onClick(a, el, S)) return;
@@ -660,6 +708,11 @@
 
   document.addEventListener('submit', async (e) => {
     const form = e.target;
+    if (S.publicRead) {
+      e.preventDefault();
+      U.toast(READONLY_MSG, 'err');
+      return;
+    }
     if (window.Interviews && window.Interviews.onSubmit(form, e)) return;
 
     if (form.id === 'login-form') {
@@ -868,9 +921,10 @@
           render();
           return;
         }
-        /* لينك عام: قسم الانترفيو يفتح بدون تسجيل دخول (قراءة فقط) */
-        if (/^#\/interviews\b/.test(location.hash || '')) {
+        /* لينك عام: كل الصفحات تفتح بدون تسجيل دخول (قراءة فقط) */
+        if (!/^#\/apply\b/.test(location.hash || '')) {
           S.publicRead = true;
+          lockWrites();
           S.data = await Store.loadPublic();
           S.booting = false;
           S.route = parseHash();

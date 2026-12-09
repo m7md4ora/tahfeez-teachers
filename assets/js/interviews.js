@@ -88,10 +88,7 @@
         (a.value_text || '').trim() !== '').length;
       const rowTone = { accepted: 'ok', rejected: 'no', pending: 'wait' }[c.status] || 'wait';
       return '<div class="iv-trow ' + rowTone + '">' +
-        '<div class="c-name">' + (pub
-          ? '<span class="c-name-txt">' + esc(c.full_name) + '</span>'
-          : '<button type="button" class="lnk-name" data-action="iv-open" data-id="' + esc(c.id) + '">' + esc(c.full_name) + '</button>') +
-        '</div>' +
+        '<div class="c-name"><button type="button" class="lnk-name" data-action="iv-open" data-id="' + esc(c.id) + '">' + esc(c.full_name) + '</button></div>' +
         '<div class="c-phone">' + esc(c.phone || '—') + '</div>' +
         '<div class="c-status"><span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span></div>' +
         '<div class="c-meta">' +
@@ -110,9 +107,8 @@
         'ابدأ بإضافة أول مرشح من الزر فوق.', '');
 
     return head('الانترفيو', U.int(all.length) + ' مرشح · ' + U.int(counts.accepted) + ' مقبول',
-      pub ? '' :
       '<button class="btn ghost" data-action="iv-export">' + I('save') + 'تصدير Excel</button>' +
-      '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>') +
+      (pub ? '' : '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>')) +
       '<div class="iv-tabs">' + tabs + '</div>' + body +
       '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
   }
