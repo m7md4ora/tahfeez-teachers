@@ -22,3 +22,21 @@ end $$;
 
 -- لإرجاع القفل بالكامل (سطر واحد):
 -- revoke select on public.settings, public.teachers, public.criteria, public.periods, public.evaluations, public.evaluation_scores, public.teacher_criteria, public.interview_questions, public.interview_candidates, public.interview_answers from anon;
+
+-- تسجيل الانترفيو مفتوح للزوار (إضافة/تعديل) بدون تسجيل دخول — الحذف للأدمن بس.
+grant insert, update on public.interview_candidates to anon;
+grant insert, update, delete on public.interview_answers to anon;
+
+drop policy if exists interview_candidates_public_insert on public.interview_candidates;
+create policy interview_candidates_public_insert on public.interview_candidates for insert to anon with check (true);
+drop policy if exists interview_candidates_public_update on public.interview_candidates;
+create policy interview_candidates_public_update on public.interview_candidates for update to anon using (true) with check (true);
+
+drop policy if exists interview_answers_public_insert on public.interview_answers;
+create policy interview_answers_public_insert on public.interview_answers for insert to anon with check (true);
+drop policy if exists interview_answers_public_update on public.interview_answers;
+create policy interview_answers_public_update on public.interview_answers for update to anon using (true) with check (true);
+drop policy if exists interview_answers_public_delete on public.interview_answers;
+create policy interview_answers_public_delete on public.interview_answers for delete to anon using (true);
+
+-- ملاحظة: مفيش delete على interview_candidates للزائر، فحذف المرشح يفضل للأدمن بس.
