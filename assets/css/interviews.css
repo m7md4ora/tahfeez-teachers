@@ -248,3 +248,6 @@
 .iv-result .iv-seg { display: flex; width: 100%; }
 .iv-result .iv-seg-btn { flex: 1; }
 .iv-result .iv-seg-btn.on { box-shadow: 0 2px 8px rgba(11, 31, 51, .18); }
+
+.btn.wa.soft { background: #fff; color: #1FA855; border-color: #BFE8CF; box-shadow: none; }
+.btn.wa.soft:hover { background: #EAF8F0; }

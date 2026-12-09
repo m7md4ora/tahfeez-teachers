@@ -97,10 +97,8 @@
         '<span class="c-ans">' + (totalQs ? U.int(answered) + '/' + U.int(totalQs) : '—') + '</span>' +
         '</div>' +
         '<div class="c-act">' +
-        (c.status === 'accepted'
-          ? '<a class="btn wa" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="فتح واتساب" title="فتح واتساب">' +
-            I('whatsapp') + '<span>واتساب</span></a>'
-          : '') +
+        '<a class="btn wa' + (c.status === 'accepted' ? '' : ' soft') + '" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="فتح واتساب" title="فتح واتساب">' +
+        I('whatsapp') + '<span>واتساب</span></a>' +
         '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
         '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
         '</div></div>';
