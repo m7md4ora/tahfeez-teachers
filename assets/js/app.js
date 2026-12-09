@@ -116,7 +116,7 @@
     return (demo ? '<div class="demo-strip">وضع العرض التجريبي — البيانات المعروضة تجريبية ولا تُحفظ ولا تُرسل لقاعدة البيانات</div>' : '') +
       '<div class="shell">' +
       '<aside class="sidebar">' +
-      '<div class="brand"><div class="brand-mark">جودة</div><div><div class="brand-name">متابعة جودة المعلمين</div>' +
+      '<div class="brand"><div class="brand-mark">HR</div><div><div class="brand-name">متابعة جودة المعلمين</div>' +
       '<div class="brand-sub">' + esc(academy) + '</div></div></div>' +
       '<div class="nav-label">القائمة</div>' +
       navItems('nav-item') +
@@ -141,7 +141,7 @@
     document.getElementById('app').innerHTML =
       '<div class="auth">' +
       '<div class="auth-side">' +
-      '<div class="auth-brand"><div class="brand-mark">جودة</div><div><div class="brand-name" style="color:#fff">متابعة جودة المعلمين</div>' +
+      '<div class="auth-brand"><div class="brand-mark">HR</div><div><div class="brand-name" style="color:#fff">متابعة جودة المعلمين</div>' +
       '<div class="brand-sub">أكاديمية تحفيظ القرآن</div></div></div>' +
       '<div><div class="auth-h">قيّم أداء معلميك بميزان واضح</div>' +
       '<div class="auth-p">بنود التقييم وأوزانها تُدار من قسم الإدارة، والنتائج والترتيب يتحدثان تلقائيًا لكل فترة.</div>' +
@@ -174,7 +174,7 @@
     document.getElementById('app').innerHTML =
       '<div class="auth">' +
       '<div class="auth-side">' +
-      '<div class="auth-brand"><div class="brand-mark">جودة</div><div><div class="brand-name" style="color:#fff">متابعة جودة المعلمين</div>' +
+      '<div class="auth-brand"><div class="brand-mark">HR</div><div><div class="brand-name" style="color:#fff">متابعة جودة المعلمين</div>' +
       '<div class="brand-sub">أكاديمية تحفيظ القرآن</div></div></div>' +
       '<div><div class="auth-h">اختار كلمة مرور جديدة</div>' +
       '<div class="auth-p">اكتب كلمة المرور الجديدة مرتين، وهتدخل على حسابك على طول.</div></div>' +

@@ -183,7 +183,7 @@
   /* ---------------- الفورم العام (بدون تسجيل دخول) ---------------- */
   function publicShell(inner) {
     return '<div class="apply-wrap"><div class="apply-card">' +
-      '<div class="apply-brand"><div class="brand-mark">جودة</div><div>' +
+      '<div class="apply-brand"><div class="brand-mark">HR</div><div>' +
       '<div class="brand-name">أكاديمية تحفيظ القرآن</div>' +
       '<div class="brand-sub">استمارة التقديم</div></div></div>' + inner + '</div></div>';
   }

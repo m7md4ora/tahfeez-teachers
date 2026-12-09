@@ -295,3 +295,8 @@
 .iv-seg:not([data-status]) .iv-seg-btn[data-v="no"].on { background: #D64550; border-color: #D64550; color: #fff; box-shadow: none; }
 .iv-result .iv-seg-btn.on { box-shadow: none; }
 .btn.wa { box-shadow: none; }
+
+/* لوجو HR */
+.boot-logo, .brand-mark { direction: ltr; font-family: 'Tajawal', Arial, sans-serif; font-weight: 800; letter-spacing: .5px; }
+.boot-logo { font-size: 22px; }
+.brand-mark { font-size: 15px; }
