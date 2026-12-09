@@ -59,6 +59,7 @@
 
   /* ---------------- قائمة المرشحين ---------------- */
   function list(S) {
+    const pub = !!S.publicRead;
     const all = candidates(S);
     const tab = S.ivTab || 'all';
     const counts = {
@@ -87,8 +88,10 @@
         (a.value_text || '').trim() !== '').length;
       const rowTone = { accepted: 'ok', rejected: 'no', pending: 'wait' }[c.status] || 'wait';
       return '<div class="iv-trow ' + rowTone + '">' +
-        '<div class="c-name"><button type="button" class="lnk-name" data-action="iv-open" data-id="' + esc(c.id) + '">' +
-        esc(c.full_name) + '</button></div>' +
+        '<div class="c-name">' + (pub
+          ? '<span class="c-name-txt">' + esc(c.full_name) + '</span>'
+          : '<button type="button" class="lnk-name" data-action="iv-open" data-id="' + esc(c.id) + '">' + esc(c.full_name) + '</button>') +
+        '</div>' +
         '<div class="c-phone">' + esc(c.phone || '—') + '</div>' +
         '<div class="c-status"><span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span></div>' +
         '<div class="c-meta">' +
@@ -99,14 +102,15 @@
         '<div class="c-act">' +
         '<a class="btn wa' + (c.status === 'accepted' ? '' : ' soft') + '" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="فتح واتساب" title="فتح واتساب">' +
         I('whatsapp') + '<span>واتساب</span></a>' +
-        '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
-        '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
+        (pub ? '' : '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
+          '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>') +
         '</div></div>';
     }).join('') + '</div>'
       : emptyState('users', tab === 'all' ? 'مفيش مرشحين لسه' : 'مفيش حد في الحالة دي',
         'ابدأ بإضافة أول مرشح من الزر فوق.', '');
 
     return head('الانترفيو', U.int(all.length) + ' مرشح · ' + U.int(counts.accepted) + ' مقبول',
+      pub ? '' :
       '<button class="btn ghost" data-action="iv-export">' + I('save') + 'تصدير Excel</button>' +
       '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>') +
       '<div class="iv-tabs">' + tabs + '</div>' + body +

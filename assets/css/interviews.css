@@ -300,3 +300,15 @@
 .boot-logo, .brand-mark { direction: ltr; font-family: 'Tajawal', Arial, sans-serif; font-weight: 800; letter-spacing: .5px; }
 .boot-logo { font-size: 22px; }
 .brand-mark { font-size: 15px; }
+
+/* عرض عام (بدون تسجيل دخول): اسم المرشح كنص عادي بدل لينك */
+.c-name .c-name-txt {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0B1F33;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

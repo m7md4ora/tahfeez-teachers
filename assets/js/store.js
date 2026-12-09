@@ -151,6 +151,32 @@
     },
 
     /* ---------------- reads ---------------- */
+    /* قراءة عامة (بدون تسجيل دخول): قسم الانترفيو فقط */
+    async loadPublic() {
+      const sb = this.sb;
+      if (!sb) throw err('لا يوجد اتصال بقاعدة البيانات.');
+      const [iq, ic, ia] = await Promise.all([
+        sb.from('interview_questions').select('*').order('sort_order'),
+        sb.from('interview_candidates').select('*').order('created_at', { ascending: false }),
+        sb.from('interview_answers').select('candidate_id, question_id, value_bool, value_text')
+      ]);
+      wrap(iq.error, 'تعذّر تحميل أسئلة الانترفيو');
+      wrap(ic.error, 'تعذّر تحميل المرشحين');
+      wrap(ia.error, 'تعذّر تحميل إجابات الانترفيو');
+      return {
+        accounts: [],
+        settings: { id: 1, academy_name: '', passing_score: 70, ranking_method: 'percentage' },
+        teachers: [],
+        criteria: [],
+        periods: [],
+        evaluations: [],
+        teacherCriteria: [],
+        interviewQuestions: iq.data || [],
+        interviewCandidates: ic.data || [],
+        interviewAnswers: ia.data || []
+      };
+    },
+
     async load() {
       if (this.mode === 'demo') return clone(this._demo);
 

@@ -14,6 +14,7 @@
     recovery: false,
     search: '',
     statusFilter: 'all',
+    publicRead: false,
     focusSearch: false,
     booting: true
   };
@@ -35,6 +36,7 @@
   }
 
   function navList() {
+    if (S.publicRead) return NAV.filter((n) => n.key === 'interviews');
     if (isTeacher()) return MY_NAV;
     const r = (Store.role ? Store.role() : 'admin');
     return NAV.filter((n) => (n.roles || ['admin', 'supervisor', 'viewer']).indexOf(r) >= 0);
@@ -109,11 +111,13 @@
   function shell(content) {
     const academy = (S.data && S.data.settings && S.data.settings.academy_name) || 'أكاديمية تحفيظ القرآن';
     const demo = Store.mode === 'demo';
+    const pub = S.publicRead;
     const me = (Store.me && Store.me.email) || '';
     const current = navList().find((n) => n.key === activeKey()) || navList()[0];
     const pageTitle = (window.Views && Views.lastTitle && Views.lastTitle()) || current.label;
 
     return (demo ? '<div class="demo-strip">وضع العرض التجريبي — البيانات المعروضة تجريبية ولا تُحفظ ولا تُرسل لقاعدة البيانات</div>' : '') +
+      (pub ? '<div class="demo-strip">عرض عام — قسم الانترفيو مفتوح بدون تسجيل دخول (قراءة فقط)</div>' : '') +
       '<div class="shell">' +
       '<aside class="sidebar">' +
       '<div class="brand"><div class="brand-mark">HR</div><div><div class="brand-name">متابعة جودة المعلمين</div>' +
@@ -121,14 +125,14 @@
       '<div class="nav-label">القائمة</div>' +
       navItems('nav-item') +
       '<div class="sidebar-foot">' +
-      '<div class="sidebar-user"><b>' + esc(demo ? 'عرض تجريبي' : me) + '</b></div>' +
-      '<button class="nav-item" data-action="logout"><span class="ico">' + U.icon('logout') + '</span><span>' + (demo ? 'خروج من العرض' : 'تسجيل الخروج') + '</span></button>' +
+      '<div class="sidebar-user"><b>' + esc(demo ? 'عرض تجريبي' : (pub ? 'عرض عام' : me)) + '</b></div>' +
+      (pub ? '' : '<button class="nav-item" data-action="logout"><span class="ico">' + U.icon('logout') + '</span><span>' + (demo ? 'خروج من العرض' : 'تسجيل الخروج') + '</span></button>') +
       '<div class="mt8">نسخة الأساس 0.1</div>' +
       '</div></aside>' +
       '<div class="main">' +
       '<div class="topbar"><div><div class="topbar-title">' + esc(pageTitle) + '</div>' +
       '<div class="topbar-sub">' + esc(academy) + '</div></div>' +
-      '<button class="iconbtn tall" data-action="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">' + U.icon('logout') + '<span>خروج</span></button></div>' +
+      (pub ? '' : '<button class="iconbtn tall" data-action="logout" aria-label="تسجيل الخروج" title="تسجيل الخروج">' + U.icon('logout') + '<span>خروج</span></button>') + '</div>' +
       '<div class="content" id="content">' + content + '</div>' +
       '</div></div>' +
       '<nav class="bottomnav">' + navItems('bn') + '</nav>';
@@ -222,6 +226,7 @@
     if (S.recovery) { renderRecovery(); return; }
     if (!S.data) { renderAuth(); return; }
     S.route = parseHash();
+    if (S.publicRead && S.route.name !== 'interviews') S.route = { name: 'interviews', params: {} };
     if (S.route.name === 'apply') { renderPublic(S.route.params.token); return; }
     if (isTeacher() && S.route.name !== 'me') S.route = { name: 'me', params: {} };
     if (!isTeacher() && S.route.name === 'me' && Store.mode !== 'demo') S.route = { name: 'dashboard', params: {} };
@@ -858,6 +863,15 @@
             return;
           }
           await loadData();
+          S.booting = false;
+          S.route = parseHash();
+          render();
+          return;
+        }
+        /* لينك عام: قسم الانترفيو يفتح بدون تسجيل دخول (قراءة فقط) */
+        if (/^#\/interviews\b/.test(location.hash || '')) {
+          S.publicRead = true;
+          S.data = await Store.loadPublic();
           S.booting = false;
           S.route = parseHash();
           render();
