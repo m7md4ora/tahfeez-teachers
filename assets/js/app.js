@@ -19,10 +19,11 @@
   };
 
   const NAV = [
-    { key: 'dashboard', label: 'لوحة النتائج', icon: 'chart', href: '#/dashboard' },
+    { key: 'dashboard', label: 'لوحة النتائج', icon: 'chart', href: '#/dashboard', group: 'التقييم' },
     { key: 'teachers', label: 'المعلمون', icon: 'users', href: '#/teachers' },
     { key: 'evaluations', label: 'التقييمات', icon: 'check', href: '#/evaluations' },
-    { key: 'settings', label: 'الإدارة', icon: 'gear', href: '#/settings' }
+    { key: 'interviews', label: 'الانترفيو', icon: 'mail', href: '#/interviews', group: 'الانترفيو' },
+    { key: 'settings', label: 'الإدارة', icon: 'gear', href: '#/settings', group: 'الإدارة', roles: ['admin'] }
   ];
 
   const MY_NAV = [
@@ -34,7 +35,9 @@
   }
 
   function navList() {
-    return isTeacher() ? MY_NAV : NAV;
+    if (isTeacher()) return MY_NAV;
+    const r = (Store.role ? Store.role() : 'admin');
+    return NAV.filter((n) => (n.roles || ['admin', 'supervisor', 'viewer']).indexOf(r) >= 0);
   }
 
   /* ---------------- التوجيه ---------------- */
@@ -47,6 +50,9 @@
     if (p[0] === 'evaluations') return { name: 'evaluations', params: {} };
     if (p[0] === 'evaluation') return { name: 'evaluation', params: { teacherId: p[1], periodId: p[2] } };
     if (p[0] === 'settings') return { name: 'settings', params: {} };
+    if (p[0] === 'interviews') return { name: 'interviews', params: {} };
+    if (p[0] === 'interview') return { name: 'interview', params: { id: p[1] || null } };
+    if (p[0] === 'apply') return { name: 'apply', params: { token: p[1] || '' } };
     if (p[0] === 'me') return { name: 'me', params: {} };
     return { name: 'dashboard', params: {} };
   }
@@ -55,6 +61,7 @@
     const n = S.route.name;
     if (n === 'teacher') return 'teachers';
     if (n === 'evaluation') return 'evaluations';
+    if (n === 'interview') return 'interviews';
     return n;
   }
 
@@ -87,9 +94,16 @@
 
   /* ---------------- الهيكل ---------------- */
   function navItems(cls) {
-    return navList().map((n) =>
-      '<button class="' + cls + (activeKey() === n.key ? ' active' : '') + '" data-action="go" data-href="' + n.href + '">' +
-      '<span class="ico">' + U.icon(n.icon) + '</span><span>' + n.label + '</span></button>').join('');
+    let lastGroup = '';
+    return navList().map((n) => {
+      let pre = '';
+      if (cls === 'nav-item' && n.group && n.group !== lastGroup) {
+        pre = '<div class="nav-section">' + n.group + '</div>';
+        lastGroup = n.group;
+      }
+      return pre + '<button class="' + cls + (activeKey() === n.key ? ' active' : '') + '" data-action="go" data-href="' + n.href + '">' +
+        '<span class="ico">' + U.icon(n.icon) + '</span><span>' + n.label + '</span></button>';
+    }).join('');
   }
 
   function shell(content) {
@@ -196,6 +210,8 @@
     if (r.name === 'teacher') return V.teacherProfile(S, r.params.id);
     if (r.name === 'evaluations') return V.evaluations(S);
     if (r.name === 'evaluation') return V.evaluationForm(S, r.params.teacherId, r.params.periodId || S.periodId);
+    if (r.name === 'interviews') return window.Interviews.list(S);
+    if (r.name === 'interview') return window.Interviews.form(S, r.params.id);
     if (r.name === 'settings') return V.settings(S);
     if (r.name === 'me') return V.myFile(S);
     return V.dashboard(S);
@@ -206,6 +222,7 @@
     if (S.recovery) { renderRecovery(); return; }
     if (!S.data) { renderAuth(); return; }
     S.route = parseHash();
+    if (S.route.name === 'apply') { renderPublic(S.route.params.token); return; }
     if (isTeacher() && S.route.name !== 'me') S.route = { name: 'me', params: {} };
     if (!isTeacher() && S.route.name === 'me' && Store.mode !== 'demo') S.route = { name: 'dashboard', params: {} };
     document.getElementById('app').className = '';
@@ -492,6 +509,8 @@
     const a = el.dataset.action;
     const id = el.dataset.id;
 
+    if (window.Interviews && window.Interviews.onClick(a, el, S)) return;
+
     if (a === 'go') { e.preventDefault(); go(el.dataset.href); return; }
     if (a === 'reload') { location.reload(); return; }
 
@@ -636,6 +655,7 @@
 
   document.addEventListener('submit', async (e) => {
     const form = e.target;
+    if (window.Interviews && window.Interviews.onSubmit(form, e)) return;
 
     if (form.id === 'login-form') {
       e.preventDefault();
@@ -775,10 +795,32 @@
 
   /* ---------------- الإقلاع ---------------- */
   let booted = false;
+  let PUBLIC_NAME = '';
+  function renderPublic(token) {
+    const host = document.getElementById('app');
+    host.className = '';
+    host.innerHTML = window.Interviews.publicLoading();
+    (async () => {
+      try {
+        const data = await Store.publicInterviewGet(token);
+        PUBLIC_NAME = data.full_name || '';
+        host.innerHTML = window.Interviews.publicForm(data);
+      } catch (e) {
+        host.innerHTML = window.Interviews.publicError(e.message || 'اللينك مش صحيح أو انتهى.');
+      }
+    })();
+  }
+
   async function boot() {
     if (booted) return;
     booted = true;
     try {
+      const pubMatch = (location.hash || '').match(/^#\/apply\/([0-9a-fA-F-]{36})/);
+      if (pubMatch && Store.isConfigured() && window.supabase) {
+        Store.connect();
+        renderPublic(pubMatch[1]);
+        return;
+      }
       const params = new URLSearchParams(location.search || '');
       if (params.get('demo') === '1') {
         Store.startDemo();
@@ -830,6 +872,12 @@
     }
   }
 
+  window.App = {
+    render: render,
+    refresh: refresh,
+    state: function () { return S; },
+    publicName: function () { return PUBLIC_NAME; }
+  };
   window.addEventListener('hashchange', () => { if (!S.booting && S.data) render(); });
   document.addEventListener('DOMContentLoaded', boot);
   if (document.readyState !== 'loading') boot();

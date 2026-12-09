@@ -1,0 +1,430 @@
+/* ============================================================
+   قسم الانترفيو
+   ============================================================ */
+(function () {
+  const U = window.UI;
+  const esc = U.esc;
+  const I = (n) => U.icon(n);
+
+  const STATUS = {
+    pending: { label: 'تحت التقييم', cls: 'warn' },
+    accepted: { label: 'مقبول', cls: 'ok' },
+    rejected: { label: 'مرفوض', cls: 'mut' }
+  };
+  const stLabel = (s) => (STATUS[s] || STATUS.pending).label;
+  const stCls = (s) => (STATUS[s] || STATUS.pending).cls;
+
+  function head(title, sub, actions) {
+    return '<div class="page-head"><div><h1 class="page-title">' + esc(title) + '</h1>' +
+      (sub ? '<div class="page-sub">' + sub + '</div>' : '') + '</div>' +
+      '<div class="page-actions">' + (actions || '') + '</div></div>';
+  }
+
+  function emptyState(icon, title, sub, action) {
+    return '<div class="empty"><div class="e-ico">' + I(icon) + '</div>' +
+      '<div class="empty-title">' + esc(title) + '</div>' +
+      (sub ? '<div class="small muted" style="margin-top:4px">' + esc(sub) + '</div>' : '') +
+      (action || '') + '</div>';
+  }
+
+  const activeQs = (S) => (S.data.interviewQuestions || [])
+    .filter((q) => q.is_active !== false)
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+
+  const answersOf = (S, cid) => (S.data.interviewAnswers || []).filter((a) => a.candidate_id === cid);
+  const candidates = (S) => (S.data.interviewCandidates || []).slice()
+    .sort((a, b) => String(b.interviewed_at || '').localeCompare(String(a.interviewed_at || '')));
+
+  /* رقم دولي: 01xxxxxxxxx → 201xxxxxxxxx */
+  function intlPhone(p) {
+    let d = String(p || '').replace(/[^\d]/g, '');
+    if (!d) return '';
+    if (d.indexOf('00') === 0) d = d.slice(2);
+    if (d.charAt(0) === '0') d = '20' + d.slice(1);
+    return d;
+  }
+
+  function formUrl(token) {
+    return location.origin + location.pathname + '#/apply/' + token;
+  }
+
+  function welcomeFor(S, token) {
+    const txt = ((S.data.settings || {}).interview_welcome || '').trim();
+    return (txt || 'أهلاً بيك 🌿\nاملا الفورم ده وبعدها نتواصل معاك.') + '\n' + formUrl(token);
+  }
+
+  function waLink(S, c) {
+    return 'https://wa.me/' + intlPhone(c.phone) + '?text=' + encodeURIComponent(welcomeFor(S, c.token));
+  }
+
+  /* ---------------- قائمة المرشحين ---------------- */
+  function list(S) {
+    const all = candidates(S);
+    const tab = S.ivTab || 'all';
+    const counts = {
+      all: all.length,
+      accepted: all.filter((c) => c.status === 'accepted').length,
+      rejected: all.filter((c) => c.status === 'rejected').length,
+      pending: all.filter((c) => c.status === 'pending').length
+    };
+    const rows = (tab === 'all' ? all : all.filter((c) => c.status === tab));
+
+    const tabs = [
+      ['all', 'الكل'], ['accepted', 'مقبول'], ['rejected', 'مرفوض'], ['pending', 'تحت التقييم']
+    ].map(([k, label]) =>
+      '<button class="iv-tab' + (tab === k ? ' active' : '') + '" data-action="iv-tab" data-tab="' + k + '">' +
+      esc(label) + '<span class="iv-count">' + U.int(counts[k]) + '</span></button>').join('');
+
+    const body = rows.length ? '<div class="list">' + rows.map((c) => {
+      const done = c.applied_at ? 'أرسل الفورم' : 'لسه مأرسلش';
+      return '<div class="list-row iv-row">' +
+        '<div class="avatar">' + esc(U.initials(c.full_name)) + '</div>' +
+        '<div class="list-main" data-action="iv-open" data-id="' + esc(c.id) + '">' +
+        '<div class="list-title">' + esc(c.full_name) + '</div>' +
+        '<div class="list-sub">' + esc(c.phone || '') + (c.interviewed_at ? ' · ' + U.date(c.interviewed_at) : '') +
+        ' · ' + done + '</div></div>' +
+        '<div class="list-end">' +
+        '<span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span>' +
+        (c.status === 'accepted'
+          ? '<a class="btn sm wa" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="واتساب">' + I('mail') + 'واتساب</a>'
+          : '') +
+        '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="فتح" title="فتح">' + I('edit') + '</button>' +
+        '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
+        '</div></div>';
+    }).join('') + '</div>'
+      : emptyState('users', tab === 'all' ? 'مفيش مرشحين لسه' : 'مفيش حد في الحالة دي',
+        'ابدأ بإضافة أول مرشح من الزر فوق.', '');
+
+    return head('الانترفيو', U.int(all.length) + ' مرشح · ' + U.int(counts.accepted) + ' مقبول',
+      '<button class="btn ghost" data-action="iv-export">' + I('save') + 'تصدير Excel</button>' +
+      '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>') +
+      '<div class="iv-tabs">' + tabs + '</div>' + body +
+      '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
+  }
+
+  /* ---------------- فورم الانترفيو ---------------- */
+  function form(S, id) {
+    const c = id ? (S.data.interviewCandidates || []).find((x) => x.id === id) : null;
+    if (id && !c) {
+      return head('مرشح غير موجود', '', '<button class="btn ghost" data-action="go" data-href="#/interviews">رجوع</button>') +
+        '<div class="card">' + emptyState('alert', 'المرشح مش موجود', '', '') + '</div>';
+    }
+    const ans = c ? answersOf(S, c.id) : [];
+    const valOf = (qid) => {
+      const a = ans.find((x) => x.question_id === qid);
+      return a || {};
+    };
+
+    const qs = activeQs(S).map((q) => {
+      const a = valOf(q.id);
+      if (q.kind === 'text') {
+        return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
+          '<input class="input" type="text" name="q:' + esc(q.id) + '" value="' + esc(a.value_text || '') + '"></div>';
+      }
+      const v = (a.value_bool === true) ? 'yes' : (a.value_bool === false ? 'no' : '');
+      return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
+        '<div class="iv-seg" data-qid="' + esc(q.id) + '">' +
+        '<button type="button" class="iv-seg-btn' + (v === 'yes' ? ' on' : '') + '" data-action="iv-yn" data-v="yes">نعم</button>' +
+        '<button type="button" class="iv-seg-btn' + (v === 'no' ? ' on' : '') + '" data-action="iv-yn" data-v="no">لا</button>' +
+        '</div><input type="hidden" name="q:' + esc(q.id) + '" value="' + v + '"></div>';
+    }).join('');
+
+    const status = (c && c.status) || 'pending';
+    const statusSeg = ['pending', 'accepted', 'rejected'].map((k) =>
+      '<button type="button" class="iv-seg-btn' + (status === k ? ' on' : '') + '" data-action="iv-status" data-v="' + k + '">' +
+      stLabel(k) + '</button>').join('');
+
+    const linkBox = c
+      ? '<div class="card mt16"><div class="card-head"><h3>' + I('mail') + 'فورم التقديم</h3></div><div class="card-body">' +
+        '<div class="small muted" style="margin-bottom:8px">ده اللينك اللي بيتبعت للمرشح في رسالة الواتساب. أي حد معاه اللينك يقدر يملا الفورم من غير تسجيل دخول.</div>' +
+        '<div class="iv-link">' + esc(formUrl(c.token)) + '</div>' +
+        '<div class="row mt8"><a class="btn sm ghost" href="' + formUrl(c.token) + '" target="_blank" rel="noopener">' + I('list') + 'فتح الفورم</a>' +
+        (c.applied_at ? '<span class="badge ok">وصلت إجاباته ' + U.date(c.applied_at) + '</span>' : '<span class="badge warn">لسه مأرسلش</span>') +
+        '</div></div></div>'
+      : '';
+
+    return head(c ? 'تعديل مرشح' : 'مرشح جديد',
+      c ? esc(c.full_name) : 'سجّل البيانات وأجب على الأسئلة بسرعة',
+      '<button class="btn ghost" data-action="go" data-href="#/interviews">' + I('back') + 'رجوع</button>') +
+      '<form id="iv-form" data-id="' + esc(c ? c.id : '') + '" autocomplete="off">' +
+      '<div class="card mb16"><div class="card-body">' +
+      '<div class="grid2">' +
+      '<div class="field"><label>الاسم *</label><input class="input" name="full_name" required value="' + esc(c ? c.full_name : '') + '" placeholder="اسم المرشح"></div>' +
+      '<div class="field"><label>التليفون *</label><input class="input" name="phone" required inputmode="tel" value="' + esc(c ? c.phone : '') + '" placeholder="01xxxxxxxxx"></div>' +
+      '</div>' +
+      '<div class="grid2">' +
+      '<div class="field"><label>تاريخ الانترفيو</label><input class="input" type="date" name="interviewed_at" value="' + esc(c ? (c.interviewed_at || '') : new Date().toISOString().slice(0, 10)) + '"></div>' +
+      '<div class="field"><label>النتيجة</label><div class="iv-seg" data-status>' + statusSeg + '</div>' +
+      '<input type="hidden" name="status" value="' + status + '"></div>' +
+      '</div></div></div>' +
+      '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'أسئلة الانترفيو</h3><span class="spacer"></span>' +
+      '<span class="small muted">' + U.int(activeQs(S).length) + ' سؤال</span></div>' +
+      '<div class="card-body tight">' + (qs || emptyState('list', 'مفيش أسئلة', 'ضيف الأسئلة من الإدارة.', '')) + '</div></div>' +
+      '<div class="card mb16"><div class="card-body"><div class="field"><label>ملاحظات</label>' +
+      '<textarea class="input" name="notes" rows="3" placeholder="أي حاجة عايز تفتكرها عن المرشح">' + esc(c && c.notes ? c.notes : '') + '</textarea></div></div></div>' +
+      '<div class="row"><button class="btn" type="submit">' + I('save') + 'حفظ</button>' +
+      '<button class="btn ghost" type="button" data-action="go" data-href="#/interviews">إلغاء</button></div>' +
+      '</form>' + linkBox +
+      '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
+  }
+
+  /* ---------------- الفورم العام (بدون تسجيل دخول) ---------------- */
+  function publicShell(inner) {
+    return '<div class="apply-wrap"><div class="apply-card">' +
+      '<div class="apply-brand"><div class="brand-mark">جودة</div><div>' +
+      '<div class="brand-name">أكاديمية تحفيظ القرآن</div>' +
+      '<div class="brand-sub">استمارة التقديم</div></div></div>' + inner + '</div></div>';
+  }
+
+  function publicLoading() {
+    return publicShell('<div class="small muted">جارٍ التحميل…</div>');
+  }
+
+  function publicError(msg) {
+    return publicShell('<div class="alert danger">' + I('alert') + '<span>' + esc(msg) + '</span></div>');
+  }
+
+  function publicForm(data) {
+    if (!data) return publicError('اللينك مش صحيح أو انتهى.');
+    const qs = (data.questions || []).map((q) => {
+      if (q.kind === 'text') {
+        return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
+          '<input class="input" type="text" name="q:' + esc(q.id) + '"></div>';
+      }
+      return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
+        '<div class="iv-seg" data-qid="' + esc(q.id) + '">' +
+        '<button type="button" class="iv-seg-btn" data-action="iv-yn" data-v="yes">نعم</button>' +
+        '<button type="button" class="iv-seg-btn" data-action="iv-yn" data-v="no">لا</button>' +
+        '</div><input type="hidden" name="q:' + esc(q.id) + '" value=""></div>';
+    }).join('');
+    return publicShell(
+      '<div class="apply-h">أهلاً ' + esc(data.full_name || '') + ' 👋</div>' +
+      '<div class="small muted" style="margin-bottom:14px">املا البيانات دي قبل الانترفيو، هتاخد دقيقتين.</div>' +
+      '<form id="apply-form" data-token="' + esc(data.token || '') + '" autocomplete="off">' +
+      qs +
+      '<button class="btn block mt16" type="submit">' + I('check') + 'إرسال</button>' +
+      '</form>');
+  }
+
+  function publicDone(name) {
+    return publicShell('<div class="apply-done">' + I('check') + '</div>' +
+      '<div class="apply-h">وصلتنا إجاباتك' + (name ? '، شكراً ' + esc(name) : '') + '</div>' +
+      '<div class="small muted">هنتواصل معاك في أقرب وقت. تقدر تقفل الصفحة.</div>');
+  }
+
+  /* ---------------- تصدير Excel ---------------- */
+  function exportXlsx(S) {
+    const qs = activeQs(S);
+    const rows = candidates(S);
+    if (!rows.length) { U.toast('مفيش مرشحين للتصدير', 'err'); return; }
+    const header = ['الاسم', 'التليفون', 'تاريخ الانترفيو', 'النتيجة', 'أرسل الفورم', 'ملاحظات']
+      .concat(qs.map((q) => q.text))
+      .concat(['لينك واتساب']);
+    const aoa = [header];
+    rows.forEach((c) => {
+      const ans = answersOf(S, c.id);
+      const line = [c.full_name, c.phone || '', c.interviewed_at || '', stLabel(c.status),
+        c.applied_at ? 'نعم' : 'لا', c.notes || ''];
+      qs.forEach((q) => {
+        const a = ans.find((x) => x.question_id === q.id) || {};
+        line.push(q.kind === 'text' ? (a.value_text || '')
+          : (a.value_bool === true ? 'نعم' : a.value_bool === false ? 'لا' : ''));
+      });
+      line.push(waLink(S, c));
+      aoa.push(line);
+    });
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = header.map((h, i) => ({ wch: i === 0 ? 24 : (i === header.length - 1 ? 60 : 18) }));
+    if (!ws['!views']) ws['!views'] = [{ RTL: true }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'الانترفيو');
+    XLSX.writeFile(wb, 'الانترفيو-' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  }
+
+  /* ---------------- الإعدادات ---------------- */
+  function settingsCards(S) {
+    const qs = (S.data.interviewQuestions || []).slice()
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    const rows = qs.map((q) =>
+      '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(q.text) +
+      (q.is_active === false ? ' <span class="badge mut">موقوف</span>' : '') + '</div>' +
+      '<div class="crit-meta">' + (q.kind === 'text' ? 'إجابة مكتوبة' : 'نعم / لا') +
+      ' · الترتيب ' + U.num(q.sort_order, 0) + '</div></div>' +
+      '<div class="crit-actions">' +
+      '<button class="iconbtn" data-action="iv-q-edit" data-id="' + esc(q.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
+      '<button class="iconbtn danger" data-action="iv-q-del" data-id="' + esc(q.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
+      '</div></div>').join('');
+
+    return '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'أسئلة الانترفيو</h3><span class="spacer"></span>' +
+      '<span class="small muted">' + U.int(qs.length) + ' سؤال</span></div>' +
+      '<div class="card-body tight">' + (rows || emptyState('list', 'مفيش أسئلة', 'ضيف أول سؤال.', '')) + '</div>' +
+      '<div class="card-body" style="border-top:1px solid #E6ECF3"><div class="row">' +
+      '<button class="btn sm" data-action="iv-q-add">' + I('plus') + 'سؤال جديد</button></div></div></div>' +
+
+      '<div class="card mb16"><div class="card-head"><h3>' + I('mail') + 'رسالة الواتساب</h3></div><div class="card-body">' +
+      '<div class="small muted" style="margin-bottom:8px">النص اللي بيتبعت للمرشح المقبول، ولينك الفورم بيتضاف تلقائيًا في آخر الرسالة.</div>' +
+      '<form id="iv-welcome-form"><textarea class="input" name="interview_welcome" rows="4">' +
+      esc((S.data.settings || {}).interview_welcome || '') + '</textarea>' +
+      '<div class="row mt8"><button class="btn sm" type="submit">' + I('save') + 'حفظ الرسالة</button></div></form>' +
+      '</div></div>';
+  }
+
+  /* ---------------- أحداث ---------------- */
+  function onClick(a, el, S) {
+    if (a === 'iv-tab') { S.ivTab = el.dataset.tab; window.App.render(); return true; }
+    if (a === 'iv-add') { location.hash = '#/interview'; return true; }
+    if (a === 'iv-open') { location.hash = '#/interview/' + el.dataset.id; return true; }
+    if (a === 'iv-export') { exportXlsx(S); return true; }
+    if (a === 'iv-yn') {
+      const seg = el.closest('.iv-seg');
+      const hidden = seg.parentElement.querySelector('input[type="hidden"]');
+      const on = el.classList.contains('on');
+      seg.querySelectorAll('.iv-seg-btn').forEach((b) => b.classList.remove('on'));
+      if (!on) el.classList.add('on');
+      if (hidden) hidden.value = on ? '' : el.dataset.v;
+      return true;
+    }
+    if (a === 'iv-status') {
+      const seg = el.closest('.iv-seg');
+      const hidden = seg.parentElement.querySelector('input[type="hidden"]');
+      seg.querySelectorAll('.iv-seg-btn').forEach((b) => b.classList.remove('on'));
+      el.classList.add('on');
+      if (hidden) hidden.value = el.dataset.v;
+      return true;
+    }
+    if (a === 'iv-del') {
+      (async () => {
+        const ok = await U.confirm('حذف المرشح وإجاباته؟', { yes: 'حذف' });
+        if (!ok) return;
+        try { await Store.deleteCandidate(el.dataset.id); U.toast('تم الحذف', 'ok'); await window.App.refresh(); }
+        catch (e) { U.toast(e.message || 'تعذّر الحذف', 'err'); }
+      })();
+      return true;
+    }
+    if (a === 'iv-q-add' || a === 'iv-q-edit') {
+      const q = a === 'iv-q-edit' ? (S.data.interviewQuestions || []).find((x) => x.id === el.dataset.id) : null;
+      U.modal({
+        title: q ? 'تعديل السؤال' : 'سؤال جديد',
+        body: '<form id="iv-q-form" data-id="' + esc(q ? q.id : '') + '">' +
+          U.field('نص السؤال *', U.input('text', q ? q.text : '', 'required placeholder="مثال: سكنك قريب من مقر الحلقة؟"')) +
+          '<div class="grid2">' +
+          U.field('نوع الإجابة', U.select('kind', [
+            { value: 'yes_no', label: 'نعم / لا' },
+            { value: 'text', label: 'إجابة مكتوبة' }
+          ], q ? q.kind : 'yes_no')) +
+          U.field('الترتيب', U.input('sort_order', q ? q.sort_order : (activeQs(S).length + 1) * 10, 'type="number" min="0" step="10"')) +
+          '</div>' +
+          '<div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:600">' +
+          '<input type="checkbox" name="is_active" ' + (!q || q.is_active !== false ? 'checked' : '') + '> السؤال مفعّل</label></div>' +
+          '</form>',
+        footer: '<button class="btn" type="button" data-submit="iv-q">حفظ</button>' +
+          '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+      });
+      const back = document.querySelector('.modal-back');
+      back.querySelector('[data-submit="iv-q"]').addEventListener('click', async () => {
+        const f = document.getElementById('iv-q-form');
+        const fd = new FormData(f);
+        const payload = {
+          text: String(fd.get('text') || '').trim(),
+          kind: fd.get('kind'), sort_order: Number(fd.get('sort_order') || 0),
+          is_active: fd.get('is_active') === 'on', id: f.dataset.id || undefined
+        };
+        if (!payload.text) { U.toast('اكتب نص السؤال', 'err'); return; }
+        try { await Store.saveInterviewQuestion(payload); U.closeModal(); U.toast('تم الحفظ', 'ok'); await window.App.refresh(); }
+        catch (e) { U.toast(e.message || 'تعذّر الحفظ', 'err'); }
+      });
+      return true;
+    }
+    if (a === 'iv-q-del') {
+      (async () => {
+        const ok = await U.confirm('حذف السؤال؟ الإجابات المرتبطة بيه هتتشال.', { yes: 'حذف' });
+        if (!ok) return;
+        try { await Store.deleteInterviewQuestion(el.dataset.id); U.toast('تم الحذف', 'ok'); await window.App.refresh(); }
+        catch (e) { U.toast(e.message || 'تعذّر الحذف', 'err'); }
+      })();
+      return true;
+    }
+    return false;
+  }
+
+  function onSubmit(form, e) {
+    if (form.id === 'iv-form') {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const answers = [];
+      fd.forEach((v, k) => {
+        if (k.indexOf('q:') !== 0) return;
+        const qid = k.slice(2);
+        const q = (window.App.state().data.interviewQuestions || []).find((x) => x.id === qid);
+        if (!q) return;
+        if (q.kind === 'text') answers.push({ question_id: qid, value_text: String(v || '') });
+        else if (v === 'yes' || v === 'no') answers.push({ question_id: qid, value_bool: v === 'yes' });
+      });
+      const payload = {
+        id: form.dataset.id || undefined,
+        full_name: String(fd.get('full_name') || '').trim(),
+        phone: String(fd.get('phone') || '').trim(),
+        interviewed_at: fd.get('interviewed_at') || null,
+        status: fd.get('status') || 'pending',
+        notes: String(fd.get('notes') || '').trim() || null,
+        answers: answers
+      };
+      if (!payload.full_name) { U.toast('اكتب اسم المرشح', 'err'); return true; }
+      if (!payload.phone) { U.toast('اكتب رقم التليفون', 'err'); return true; }
+      (async () => {
+        try {
+          const id = await Store.saveCandidate(payload);
+          U.toast('تم الحفظ', 'ok');
+          await window.App.refresh();
+          location.hash = payload.id ? '#/interviews' : '#/interview/' + id;
+          if (!payload.id) window.App.render();
+        } catch (err) { U.toast(err.message || 'تعذّر الحفظ', 'err'); }
+      })();
+      return true;
+    }
+
+    if (form.id === 'apply-form') {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const answers = [];
+      fd.forEach((v, k) => {
+        if (k.indexOf('q:') !== 0) return;
+        const qid = k.slice(2);
+        if (v === 'yes' || v === 'no') answers.push({ question_id: qid, value_bool: v === 'yes' });
+        else if (String(v || '').trim()) answers.push({ question_id: qid, value_text: String(v).trim() });
+      });
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) { btn.disabled = true; btn.textContent = 'جارٍ الإرسال…'; }
+      (async () => {
+        try {
+          await Store.publicInterviewSubmit(form.dataset.token, answers);
+          const el = document.getElementById('app');
+          const name = (window.App.publicName() || '');
+          el.innerHTML = publicDone(name);
+        } catch (err) {
+          U.toast(err.message || 'تعذّر الإرسال', 'err');
+          if (btn) { btn.disabled = false; btn.textContent = 'إرسال'; }
+        }
+      })();
+      return true;
+    }
+
+    if (form.id === 'iv-welcome-form') {
+      e.preventDefault();
+      const val = String((new FormData(form)).get('interview_welcome') || '');
+      (async () => {
+        try { await Store.saveSettings({ interview_welcome: val }); U.toast('تم حفظ الرسالة', 'ok'); await window.App.refresh(); }
+        catch (err) { U.toast(err.message || 'تعذّر الحفظ', 'err'); }
+      })();
+      return true;
+    }
+    return false;
+  }
+
+  window.Interviews = {
+    list: list, form: form, settingsCards: settingsCards,
+    publicLoading: publicLoading, publicError: publicError, publicForm: publicForm, publicDone: publicDone,
+    onClick: onClick, onSubmit: onSubmit, exportXlsx: exportXlsx,
+    stLabel: stLabel, stCls: stCls
+  };
+})();

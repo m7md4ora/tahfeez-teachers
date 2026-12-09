@@ -155,13 +155,16 @@
       if (this.mode === 'demo') return clone(this._demo);
 
       const sb = this.sb;
-      const [st, te, cr, pe, ev, tc] = await Promise.all([
+      const [st, te, cr, pe, ev, tc, iq, ic, ia] = await Promise.all([
         sb.from('settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('teachers').select('*').order('full_name'),
         sb.from('criteria').select('*').order('sort_order'),
         sb.from('periods').select('*').order('start_date', { ascending: false }),
         sb.from('evaluations').select('*, evaluation_scores(criterion_id, score)'),
-        sb.from('teacher_criteria').select('*')
+        sb.from('teacher_criteria').select('*'),
+        sb.from('interview_questions').select('*').order('sort_order'),
+        sb.from('interview_candidates').select('*').order('created_at', { ascending: false }),
+        sb.from('interview_answers').select('*')
       ]);
       wrap(st.error, 'تعذّر تحميل الإعدادات');
       wrap(te.error, 'تعذّر تحميل بيانات المعلمين');
@@ -169,6 +172,9 @@
       wrap(pe.error, 'تعذّر تحميل الفترات');
       wrap(ev.error, 'تعذّر تحميل التقييمات');
       wrap(tc.error, 'تعذّر تحميل بنود المعلمين');
+      wrap(iq.error, 'تعذّر تحميل أسئلة الانترفيو');
+      wrap(ic.error, 'تعذّر تحميل المرشحين');
+      wrap(ia.error, 'تعذّر تحميل إجابات الانترفيو');
 
       const accounts = this.isAdmin() ? await this.listAccounts() : [];
 
@@ -179,6 +185,9 @@
         criteria: cr.data || [],
         periods: pe.data || [],
         teacherCriteria: tc.data || [],
+        interviewQuestions: iq.data || [],
+        interviewCandidates: ic.data || [],
+        interviewAnswers: ia.data || [],
         evaluations: (ev.data || []).map((e) => ({
           id: e.id,
           teacher_id: e.teacher_id,
@@ -281,6 +290,110 @@
         const { error } = await this.sb.from('teachers').insert(payload);
         wrap(error, 'تعذّر إضافة المعلم');
       }
+    },
+
+    /* ---------------- الانترفيو ---------------- */
+    async saveInterviewQuestion(q) {
+      const payload = {
+        text: q.text, kind: q.kind || 'yes_no',
+        sort_order: Number(q.sort_order) || 0, is_active: q.is_active !== false
+      };
+      if (this.mode === 'demo') {
+        if (q.id) {
+          const row = (this._demo.interviewQuestions || []).find((x) => x.id === q.id);
+          if (row) Object.assign(row, payload);
+        } else {
+          payload.id = 'iq' + Date.now();
+          (this._demo.interviewQuestions = this._demo.interviewQuestions || []).push(payload);
+        }
+        return;
+      }
+      if (q.id) {
+        const { error } = await this.sb.from('interview_questions').update(payload).eq('id', q.id);
+        wrap(error, 'تعذّر حفظ السؤال');
+      } else {
+        const { error } = await this.sb.from('interview_questions').insert(payload);
+        wrap(error, 'تعذّر إضافة السؤال');
+      }
+    },
+
+    async deleteInterviewQuestion(id) {
+      if (this.mode === 'demo') {
+        this._demo.interviewQuestions = (this._demo.interviewQuestions || []).filter((x) => x.id !== id);
+        this._demo.interviewAnswers = (this._demo.interviewAnswers || []).filter((a) => a.question_id !== id);
+        return;
+      }
+      const { error } = await this.sb.from('interview_questions').delete().eq('id', id);
+      wrap(error, 'تعذّر حذف السؤال');
+    },
+
+    async saveCandidate(c) {
+      const payload = {
+        full_name: c.full_name, phone: c.phone,
+        interviewed_at: c.interviewed_at || null,
+        status: c.status || 'pending', notes: c.notes || null
+      };
+      if (this.mode === 'demo') {
+        let id = c.id;
+        if (id) {
+          const row = (this._demo.interviewCandidates || []).find((x) => x.id === id);
+          if (row) Object.assign(row, payload);
+        } else {
+          id = 'ic' + Date.now();
+          (this._demo.interviewCandidates = this._demo.interviewCandidates || []).push(
+            Object.assign({ id: id, token: 'demo-token', created_at: new Date().toISOString() }, payload));
+        }
+        this._demo.interviewAnswers = (this._demo.interviewAnswers || []).filter((a) => a.candidate_id !== id)
+          .concat((c.answers || []).map((a) => ({
+            candidate_id: id, question_id: a.question_id,
+            value_bool: typeof a.value_bool === 'boolean' ? a.value_bool : null,
+            value_text: a.value_text || null
+          })));
+        return id;
+      }
+      let id = c.id;
+      if (id) {
+        const { error } = await this.sb.from('interview_candidates').update(payload).eq('id', id);
+        wrap(error, 'تعذّر حفظ المرشح');
+      } else {
+        const ins = await this.sb.from('interview_candidates').insert(payload).select('id').single();
+        wrap(ins.error, 'تعذّر إضافة المرشح');
+        id = ins.data && ins.data.id;
+      }
+      const del = await this.sb.from('interview_answers').delete().eq('candidate_id', id);
+      wrap(del.error, 'تعذّر حفظ الإجابات');
+      const rows = (c.answers || []).map((a) => ({
+        candidate_id: id, question_id: a.question_id,
+        value_bool: typeof a.value_bool === 'boolean' ? a.value_bool : null,
+        value_text: a.value_text || null
+      }));
+      if (rows.length) {
+        const ins2 = await this.sb.from('interview_answers').insert(rows);
+        wrap(ins2.error, 'تعذّر حفظ الإجابات');
+      }
+      return id;
+    },
+
+    async deleteCandidate(id) {
+      if (this.mode === 'demo') {
+        this._demo.interviewCandidates = (this._demo.interviewCandidates || []).filter((x) => x.id !== id);
+        this._demo.interviewAnswers = (this._demo.interviewAnswers || []).filter((a) => a.candidate_id !== id);
+        return;
+      }
+      const { error } = await this.sb.from('interview_candidates').delete().eq('id', id);
+      wrap(error, 'تعذّر حذف المرشح');
+    },
+
+    async publicInterviewGet(token) {
+      const r = await this.sb.rpc('interview_public_get', { p_token: token });
+      if (r.error) throw err('اللينك مش صحيح أو انتهى.');
+      return Object.assign({ token: token }, r.data || {});
+    },
+
+    async publicInterviewSubmit(token, answers) {
+      const r = await this.sb.rpc('interview_public_submit', { p_token: token, p_answers: answers });
+      if (r.error) throw err('تعذّر إرسال الإجابات: ' + r.error.message);
+      return true;
     },
 
     async deleteTeacher(id) {

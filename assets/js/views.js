@@ -596,7 +596,8 @@
       '</form></div></div>';
 
     return head('الإدارة', 'كل حاجة هنا قابلة للتعديل بدون كود: المعلمون، بنود التقييم وأوزانها، الفترات، والإعدادات العامة', '') +
-      teachersCard + accountsCard + criteriaCard + periodsCard + evaluationsCard + generalCard + passwordCard() + footerNote();
+      teachersCard + accountsCard + (window.Interviews ? window.Interviews.settingsCards(S) : '') +
+      criteriaCard + periodsCard + evaluationsCard + generalCard + passwordCard() + footerNote();
   }
 
   window.Views = {

@@ -115,3 +115,32 @@ window.DEMO = (function () {
     evaluations: evaluations
   };
 })();
+
+/* بيانات الانترفيو للعرض التجريبي */
+(function () {
+  if (!window.DEMO) return;
+  window.DEMO.interviewQuestions = [
+    { id: 'iq1', text: 'سبق لك التحفيظ أو التدريس في حلقة قرآن؟', kind: 'yes_no', sort_order: 10, is_active: true },
+    { id: 'iq2', text: 'تقدر تحضر كل أيام الحلقة في الميعاد المحدد؟', kind: 'yes_no', sort_order: 20, is_active: true },
+    { id: 'iq3', text: 'سكنك قريب من مقر الحلقة؟', kind: 'yes_no', sort_order: 30, is_active: true },
+    { id: 'iq4', text: 'عندك مؤهل شرعي أو دورة في التجويد؟', kind: 'yes_no', sort_order: 40, is_active: true },
+    { id: 'iq5', text: 'الحالة الاجتماعية', kind: 'text', sort_order: 50, is_active: true },
+    { id: 'iq6', text: 'ساعات الفراغ المتاحة أسبوعيًا', kind: 'text', sort_order: 60, is_active: true }
+  ];
+  window.DEMO.interviewCandidates = [
+    { id: 'ic1', full_name: 'محمود سيد عبد الله', phone: '01012345678', status: 'accepted', interviewed_at: '2026-12-07', token: 'tok-1', applied_at: '2026-12-07T18:20:00Z', notes: 'خبرة سنتين في حلقة تحفيظ' },
+    { id: 'ic2', full_name: 'ياسمين مصطفى كامل', phone: '01198765432', status: 'accepted', interviewed_at: '2026-12-08', token: 'tok-2', applied_at: null, notes: '' },
+    { id: 'ic3', full_name: 'أحمد جمال الدين', phone: '01234567890', status: 'pending', interviewed_at: '2026-12-08', token: 'tok-3', applied_at: null, notes: 'محتاج نتأكد من مواعيده' },
+    { id: 'ic4', full_name: 'هبة الله رمضان', phone: '01555667788', status: 'rejected', interviewed_at: '2026-12-06', token: 'tok-4', applied_at: '2026-12-06T20:00:00Z', notes: 'مش متاح تحضر أكتر من يوم' }
+  ];
+  window.DEMO.interviewAnswers = [
+    { candidate_id: 'ic1', question_id: 'iq1', value_bool: true, value_text: null },
+    { candidate_id: 'ic1', question_id: 'iq2', value_bool: true, value_text: null },
+    { candidate_id: 'ic1', question_id: 'iq3', value_bool: true, value_text: null },
+    { candidate_id: 'ic1', question_id: 'iq4', value_bool: false, value_text: null },
+    { candidate_id: 'ic1', question_id: 'iq5', value_bool: null, value_text: 'متزوج' },
+    { candidate_id: 'ic1', question_id: 'iq6', value_bool: null, value_text: '12 ساعة' },
+    { candidate_id: 'ic3', question_id: 'iq1', value_bool: true, value_text: null },
+    { candidate_id: 'ic3', question_id: 'iq2', value_bool: false, value_text: null }
+  ];
+})();
