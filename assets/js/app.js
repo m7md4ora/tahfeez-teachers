@@ -391,6 +391,54 @@
     });
   }
 
+  function accountRoleModal(acc) {
+    const teachers = (S.data.teachers || []).slice()
+      .sort((a, b) => a.full_name.localeCompare(b.full_name, 'ar'));
+    const isAdminRole = acc.role === 'admin';
+    U.modal({
+      title: 'صلاحية الحساب — ' + (acc.full_name || acc.username || ''),
+      body: '<form id="account-role-form" autocomplete="off">' +
+        U.field('الصلاحية', U.select('role', [
+          { value: 'teacher', label: 'معلم — يشوف ملفه وتقييماته بس' },
+          { value: 'admin', label: 'أدمن — صلاحية كاملة' }
+        ], isAdminRole ? 'admin' : 'teacher')) +
+        (teachers.length
+          ? U.field('ملف المعلم المرتبط', U.select('teacher_id',
+              [{ value: '', label: '— اختر المعلم —' }].concat(teachers.map((t) => ({
+                value: t.id, label: t.full_name + (t.branch ? ' · ' + t.branch : '')
+              }))), acc.teacher_id || ''), 'المعلم هيتفتح على ملفه وتقييماته هو بس')
+          : '<div class="alert info">' + U.icon('info') + '<span>مفيش معلمين مسجلين لسه، فمش ممكن تختار صلاحية معلم.</span></div>') +
+        '<div class="small muted">التغيير بيسري على طول، والحساب بيشوفه من أول تحديث للصفحة عنده.</div></form>',
+      footer: '<button class="btn" type="button" data-submit="account-role">حفظ</button>' +
+        '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+    });
+    const back = document.querySelector('.modal-back');
+    const roleSel = back.querySelector('[name="role"]');
+    const teacherSel = back.querySelector('[name="teacher_id"]');
+    if (roleSel && teacherSel) {
+      const sync = () => {
+        const f = teacherSel.closest('.field');
+        if (f) f.style.display = roleSel.value === 'teacher' ? '' : 'none';
+      };
+      sync();
+      roleSel.addEventListener('change', sync);
+    }
+    back.querySelector('[data-submit="account-role"]').addEventListener('click', async () => {
+      const p = Object.fromEntries(new FormData(document.getElementById('account-role-form')).entries());
+      const btn = back.querySelector('[data-submit="account-role"]');
+      btn.disabled = true;
+      try {
+        await Store.setAccountRole(acc.id, p.role, p.role === 'teacher' ? (p.teacher_id || null) : null);
+        U.closeModal();
+        U.toast('تم تغيير الصلاحية', 'ok');
+        await refresh();
+      } catch (err) {
+        U.toast(err.message || 'تعذّر التغيير', 'err');
+        btn.disabled = false;
+      }
+    });
+  }
+
   function myEvalModal(evId) {
     const data = S.data;
     const ev = (data.evaluations || []).find((x) => x.id === evId);
@@ -659,6 +707,11 @@
       return;
     }
     if (a === 'add-account') { accountModal(); return; }
+    if (a === 'set-role') {
+      const acc = (S.data.accounts || []).find((x) => x.id === id);
+      if (acc) accountRoleModal(acc);
+      return;
+    }
     if (a === 'reset-account') {
       const acc = (S.data.accounts || []).find((x) => x.id === id);
       if (acc) accountPasswordModal(acc);
@@ -925,16 +978,8 @@
           render();
           return;
         }
-        /* لينك عام: كل الصفحات تفتح بدون تسجيل دخول (قراءة فقط) */
-        if (!/^#\/apply\b/.test(location.hash || '')) {
-          S.publicRead = true;
-          lockWrites();
-          S.data = await Store.loadPublic();
-          S.booting = false;
-          S.route = parseHash();
-          render();
-          return;
-        }
+        /* العرض العام اتقفل: كل الصفحات بقت محتاجة تسجيل دخول تاني.
+           (لو احتاجنا نرجّعه يومًا: الكود القديم موجود في الريبو عند commit bb072b3) */
       }
       S.booting = false;
       renderAuth();

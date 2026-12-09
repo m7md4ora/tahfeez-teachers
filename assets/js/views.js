@@ -551,6 +551,7 @@
         (a.role === 'teacher' && a.teacher_name && a.teacher_name !== a.full_name ? ' · ' + esc(a.teacher_name) : '') + '</div></div>' +
         '<span class="badge ' + (a.role === 'admin' ? 'ok' : 'mut') + '">' + roleLabel + '</span>' +
         '<div class="crit-actions">' +
+        '<button class="iconbtn" data-action="set-role" data-id="' + esc(a.id) + '" aria-label="تغيير الصلاحية" title="تغيير الصلاحية">' + I('users') + '</button>' +
         '<button class="iconbtn" data-action="reset-account" data-id="' + esc(a.id) + '" aria-label="كلمة مرور جديدة" title="كلمة مرور جديدة">' + I('lock') + '</button>' +
         '<button class="iconbtn" data-action="toggle-account" data-id="' + esc(a.id) + '" aria-label="تفعيل أو إيقاف" title="' + (a.is_active === false ? 'تفعيل' : 'إيقاف') + '">' + I('alert') + '</button>' +
         '<button class="iconbtn danger" data-action="delete-account" data-id="' + esc(a.id) + '" aria-label="حذف الحساب" title="حذف الحساب">' + I('trash') + '</button>' +

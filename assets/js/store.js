@@ -287,6 +287,24 @@
       return true;
     },
 
+    async setAccountRole(id, role, teacherId) {
+      if (this.mode === 'demo') {
+        const acc = (this._demo.accounts || []).find((x) => x.id === id);
+        if (acc) {
+          acc.role = role;
+          acc.teacher_id = role === 'teacher' ? (teacherId || null) : null;
+          const t = (this._demo.teachers || []).find((x) => x.id === acc.teacher_id);
+          acc.teacher_name = t ? t.full_name : null;
+        }
+        return true;
+      }
+      const { error } = await this.sb.rpc('admin_set_role', {
+        p_id: id, p_role: role, p_teacher_id: role === 'teacher' ? (teacherId || null) : null
+      });
+      if (error) throw err(accountError(error));
+      return true;
+    },
+
     async deleteAccount(id) {
       if (this.mode === 'demo') {
         this._demo.accounts = (this._demo.accounts || []).filter((x) => x.id !== id);
