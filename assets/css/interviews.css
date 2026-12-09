@@ -47,33 +47,62 @@
 }
 .iv-tab.active .iv-count { background: #14A085; color: #fff; }
 
-/* كارت المرشح */
-.iv-row { grid-template-columns: auto 1fr auto; align-items: center; padding: 14px; gap: 12px; }
-.iv-row .avatar {
-  width: 42px;
-  height: 42px;
-  flex: 0 0 42px;
-  border-radius: 14px;
-  font-size: 15px;
-  background: linear-gradient(180deg, #E7F5F2, #D6EFEA);
-  color: #0E8574;
+/* جدول المرشحين: صف واحد لكل معلم */
+.iv-table {
+  background: #fff;
+  border: 1px solid #E6EDF4;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(11, 31, 51, .04);
 }
-.iv-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.iv-top .list-title { font-size: 15.5px; font-weight: 800; color: #0B1F33; line-height: 1.5; }
-.iv-top .badge { font-size: 11px; padding: 2px 8px; }
-.iv-phone {
+.iv-thead,
+.iv-trow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) 116px 96px 104px 100px 66px 138px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+}
+.iv-thead { background: #F6F9FC; border-bottom: 1px solid #E6EDF4; min-height: 40px; }
+.iv-thead span { font-size: 11.5px; font-weight: 800; color: #7C90A6; }
+.iv-trow { min-height: 54px; border-bottom: 1px solid #F0F4F9; transition: background .12s; }
+.iv-trow:last-child { border-bottom: 0; }
+.iv-trow:hover { background: #F8FBFD; }
+.c-name { min-width: 0; }
+.c-name .lnk-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0B1F33;
+  cursor: pointer;
+  text-align: start;
+  display: block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.c-name .lnk-name:hover { color: #0E8574; text-decoration: underline; }
+.c-phone {
   direction: ltr;
   text-align: right;
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 700;
   color: #123A5C;
-  letter-spacing: .02em;
   font-variant-numeric: tabular-nums;
-  margin-top: 4px;
+  white-space: nowrap;
 }
-.iv-row .list-sub { font-size: 12px; color: #7C90A6; margin-top: 4px; }
-.iv-row .list-end { gap: 7px; }
-.iv-row .iconbtn { width: 38px; height: 38px; border-radius: 11px; }
+.c-status { display: flex; }
+.c-meta { display: contents; }
+.c-date, .c-form, .c-ans { font-size: 12px; color: #7C90A6; white-space: nowrap; }
+.c-ans { font-variant-numeric: tabular-nums; }
+.c-act { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.c-act .iconbtn { width: 34px; height: 34px; border-radius: 10px; }
+.c-act .btn.wa { height: 34px; padding: 0 10px; border-radius: 10px; font-size: 12px; gap: 5px; }
+.c-act .btn.wa .ico-svg { width: 15px; height: 15px; }
 
 /* زرار واتساب */
 .btn.wa {
@@ -162,8 +191,33 @@
 
 @media (max-width: 560px) {
   .iv-tab { padding: 9px 10px; font-size: 12px; }
-  .iv-row { grid-template-columns: auto 1fr; }
-  .iv-row .list-end { grid-column: 1 / -1; justify-content: flex-end; margin-top: 10px; }
+  .iv-thead { display: none; }
+  .iv-trow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "name name status" "phone meta act";
+    row-gap: 6px;
+    padding: 12px 13px;
+    min-height: 0;
+  }
+  .c-name { grid-area: name; }
+  .c-phone { grid-area: phone; font-size: 13px; }
+  .c-status { grid-area: status; }
+  .c-meta {
+    grid-area: meta;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .c-meta span { overflow: hidden; text-overflow: ellipsis; }
+  .c-meta .c-date, .c-meta .c-form, .c-meta .c-ans { font-size: 11.5px; }
+  .c-meta .c-ans::before { content: '·'; margin-inline-end: 5px; color: #C2CEDB; }
+  .c-meta .c-form { display: none; }
+  .c-act { grid-area: act; justify-self: end; }
+  .c-act .btn.wa { width: 34px; padding: 0; justify-content: center; }
+  .c-act .btn.wa span { display: none; }
   .page-actions { gap: 6px; }
 }
 

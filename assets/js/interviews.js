@@ -68,6 +68,7 @@
       pending: all.filter((c) => c.status === 'pending').length
     };
     const rows = (tab === 'all' ? all : all.filter((c) => c.status === tab));
+    const totalQs = activeQs(S).length;
 
     const tabs = [
       ['all', 'الكل'], ['accepted', 'مقبول'], ['rejected', 'مرفوض'], ['pending', 'تحت التقييم']
@@ -75,18 +76,29 @@
       '<button class="iv-tab' + (tab === k ? ' active' : '') + '" data-action="iv-tab" data-tab="' + k + '">' +
       esc(label) + '<span class="iv-count">' + U.int(counts[k]) + '</span></button>').join('');
 
-    const body = rows.length ? '<div class="list">' + rows.map((c) => {
+    const head_ = '<div class="iv-thead">' +
+      '<span>الاسم</span><span>التليفون</span><span>النتيجة</span>' +
+      '<span>تاريخ الانترفيو</span><span>الفورم</span><span>إجابات</span><span></span></div>';
+
+    const body = rows.length ? '<div class="iv-table">' + head_ + rows.map((c) => {
+      const ans = answersOf(S, c.id);
       const done = c.applied_at ? 'أرسل الفورم' : 'لسه مأرسلش';
-      return '<div class="list-row iv-row">' +
-        '<div class="avatar">' + esc(U.initials(c.full_name)) + '</div>' +
-        '<div class="list-main" data-action="iv-open" data-id="' + esc(c.id) + '">' +
-        '<div class="iv-top"><span class="list-title">' + esc(c.full_name) + '</span>' +
-        '<span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span></div>' +
-        '<div class="iv-phone">' + esc(c.phone || '—') + '</div>' +
-        '<div class="list-sub">' + (c.interviewed_at ? U.date(c.interviewed_at) + ' · ' : '') + done + '</div></div>' +
-        '<div class="list-end">' +
+      const answered = ans.filter((a) => a.value_bool === true || a.value_bool === false ||
+        (a.value_text || '').trim() !== '').length;
+      return '<div class="iv-trow">' +
+        '<div class="c-name"><button type="button" class="lnk-name" data-action="iv-open" data-id="' + esc(c.id) + '">' +
+        esc(c.full_name) + '</button></div>' +
+        '<div class="c-phone">' + esc(c.phone || '—') + '</div>' +
+        '<div class="c-status"><span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span></div>' +
+        '<div class="c-meta">' +
+        '<span class="c-date">' + (c.interviewed_at ? U.date(c.interviewed_at) : '—') + '</span>' +
+        '<span class="c-form">' + done + '</span>' +
+        '<span class="c-ans">' + (totalQs ? U.int(answered) + '/' + U.int(totalQs) : '—') + '</span>' +
+        '</div>' +
+        '<div class="c-act">' +
         (c.status === 'accepted'
-          ? '<a class="btn wa" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="فتح واتساب">' + I('whatsapp') + '<span>واتساب</span></a>'
+          ? '<a class="btn wa" href="' + waLink(S, c) + '" target="_blank" rel="noopener" aria-label="فتح واتساب" title="فتح واتساب">' +
+            I('whatsapp') + '<span>واتساب</span></a>'
           : '') +
         '<button class="iconbtn" data-action="iv-open" data-id="' + esc(c.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
         '<button class="iconbtn danger" data-action="iv-del" data-id="' + esc(c.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
