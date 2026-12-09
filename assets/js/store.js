@@ -101,8 +101,12 @@
     },
 
     isAdmin() {
-      if (this.mode === 'demo') return true;
+      if (this.mode === 'demo') return !this.me || this.me.role === 'admin';
       return !!(this.me && this.me.role === 'admin');
+    },
+
+    role() {
+      return (this.me && this.me.role) || (this.mode === 'demo' ? 'admin' : null);
     },
 
     async changePassword(current, next) {

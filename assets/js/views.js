@@ -558,12 +558,13 @@
         '</div></div>';
     }).join('');
 
-    const accountsCard = '<div class="card mb16"><div class="card-head"><h3>' + I('lock') + 'الحسابات</h3><span class="spacer"></span>' +
+    const accountsCard = !Store.isAdmin() ? '' :
+      '<div class="card mb16"><div class="card-head"><h3>' + I('lock') + 'الحسابات</h3><span class="spacer"></span>' +
       '<span class="small muted">' + U.int(accounts.length) + ' حساب</span>' +
       '<button class="btn sm" data-action="add-account">' + I('plus') + 'حساب جديد</button></div>' +
       '<div class="card-body tight">' +
-      '<div class="small muted" style="padding:0 2px 10px">الأدمن بيشوف كل حاجة، والمعلم بيدخل على ملفه وتقييماته هو بس.</div>' +
-      (accountRows || emptyState('lock', 'لا توجد حسابات بعد', 'أنشئ أول حساب: أدمن أو معلم مربوط بملفه.', '')) +
+      '<div class="small muted" style="padding:0 2px 10px">الأدمن بيشوف كل حاجة، المشرف بيعدّل كل البيانات بس مش الحسابات، والمعلم بيدخل على ملفه وتقييماته هو بس.</div>' +
+      (accountRows || emptyState('lock', 'لا توجد حسابات بعد', 'أنشئ أول حساب: أدمن أو مشرف أو معلم مربوط بملفه.', '')) +
       '</div></div>';
 
     const criteriaCard = '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'بنود التقييم</h3><span class="spacer"></span>' +

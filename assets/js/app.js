@@ -24,7 +24,7 @@
     { key: 'teachers', label: 'المعلمون', icon: 'users', href: '#/teachers' },
     { key: 'evaluations', label: 'التقييمات', icon: 'clipboard-check', href: '#/evaluations' },
     { key: 'interviews', label: 'الانترفيو', icon: 'user-check', href: '#/interviews', group: 'الانترفيو' },
-    { key: 'settings', label: 'الإدارة', icon: 'settings', href: '#/settings', group: 'الإدارة', roles: ['admin'] }
+    { key: 'settings', label: 'الإدارة', icon: 'settings', href: '#/settings', group: 'الإدارة', roles: ['admin', 'supervisor'] }
   ];
 
   const MY_NAV = [
@@ -322,6 +322,7 @@
         '</div>' +
         U.field('الصلاحية', U.select('role', [
           { value: 'teacher', label: 'معلم — يشوف ملفه وتقييماته بس' },
+          { value: 'supervisor', label: 'مشرف — يعدّل كل البيانات ما عدا الحسابات' },
           { value: 'admin', label: 'أدمن — صلاحية كاملة' }
         ], 'teacher')) +
         (teachers.length
@@ -400,8 +401,9 @@
       body: '<form id="account-role-form" autocomplete="off">' +
         U.field('الصلاحية', U.select('role', [
           { value: 'teacher', label: 'معلم — يشوف ملفه وتقييماته بس' },
+          { value: 'supervisor', label: 'مشرف — يعدّل كل البيانات ما عدا الحسابات' },
           { value: 'admin', label: 'أدمن — صلاحية كاملة' }
-        ], isAdminRole ? 'admin' : 'teacher')) +
+        ], isAdminRole ? 'admin' : (acc.role === 'supervisor' ? 'supervisor' : 'teacher'))) +
         (teachers.length
           ? U.field('ملف المعلم المرتبط', U.select('teacher_id',
               [{ value: '', label: '— اختر المعلم —' }].concat(teachers.map((t) => ({
@@ -706,6 +708,9 @@
       catch (err) { U.toast(err.message || 'تعذّر الحذف', 'err'); }
       return;
     }
+    if (a === 'add-account' || a === 'set-role' || a === 'reset-account' || a === 'toggle-account' || a === 'delete-account') {
+      if (!Store.isAdmin()) { U.toast('إدارة الحسابات للأدمن بس.', 'err'); return; }
+    }
     if (a === 'add-account') { accountModal(); return; }
     if (a === 'set-role') {
       const acc = (S.data.accounts || []).find((x) => x.id === id);
@@ -939,6 +944,8 @@
       const params = new URLSearchParams(location.search || '');
       if (params.get('demo') === '1') {
         Store.startDemo();
+        const demoRole = params.get('role');
+        if (demoRole === 'supervisor' || demoRole === 'admin') Store.me.role = demoRole;
         await loadData();
         S.booting = false;
         S.route = parseHash();
