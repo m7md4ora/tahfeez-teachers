@@ -21,9 +21,9 @@
   const NAV = [
     { key: 'dashboard', label: 'لوحة النتائج', icon: 'chart', href: '#/dashboard', group: 'التقييم' },
     { key: 'teachers', label: 'المعلمون', icon: 'users', href: '#/teachers' },
-    { key: 'evaluations', label: 'التقييمات', icon: 'check', href: '#/evaluations' },
-    { key: 'interviews', label: 'الانترفيو', icon: 'mail', href: '#/interviews', group: 'الانترفيو' },
-    { key: 'settings', label: 'الإدارة', icon: 'gear', href: '#/settings', group: 'الإدارة', roles: ['admin'] }
+    { key: 'evaluations', label: 'التقييمات', icon: 'clipboard-check', href: '#/evaluations' },
+    { key: 'interviews', label: 'الانترفيو', icon: 'user-check', href: '#/interviews', group: 'الانترفيو' },
+    { key: 'settings', label: 'الإدارة', icon: 'settings', href: '#/settings', group: 'الإدارة', roles: ['admin'] }
   ];
 
   const MY_NAV = [

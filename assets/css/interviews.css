@@ -251,3 +251,9 @@
 
 .btn.wa.soft { background: #fff; color: #1FA855; border-color: #BFE8CF; box-shadow: none; }
 .btn.wa.soft:hover { background: #EAF8F0; }
+
+/* توحيد أيقونات التنقل: نفس المقاس والسماكة والمحاذاة */
+.nav-item { gap: 12px; align-items: center; }
+.nav-item .ico svg { width: 20px; height: 20px; stroke-width: 1.75; }
+.bottomnav .bn { gap: 4px; }
+.bottomnav .bn .ico svg { width: 22px; height: 22px; stroke-width: 1.75; }
