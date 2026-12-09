@@ -135,8 +135,8 @@
       const v = (a.value_bool === true) ? 'yes' : (a.value_bool === false ? 'no' : '');
       return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
         '<div class="iv-seg" data-qid="' + esc(q.id) + '">' +
-        '<button type="button" class="iv-seg-btn' + (v === 'yes' ? ' on' : '') + '" data-action="iv-yn" data-v="yes">نعم</button>' +
-        '<button type="button" class="iv-seg-btn' + (v === 'no' ? ' on' : '') + '" data-action="iv-yn" data-v="no">لا</button>' +
+        '<button type="button" class="iv-seg-btn' + (v === 'yes' ? ' on' : '') + '" data-action="iv-yn" data-v="yes">' + I('check') + '<span>نعم</span></button>' +
+        '<button type="button" class="iv-seg-btn' + (v === 'no' ? ' on' : '') + '" data-action="iv-yn" data-v="no">' + I('x') + '<span>لا</span></button>' +
         '</div><input type="hidden" name="q:' + esc(q.id) + '" value="' + v + '"></div>';
     }).join('');
 
@@ -205,8 +205,8 @@
       }
       return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
         '<div class="iv-seg" data-qid="' + esc(q.id) + '">' +
-        '<button type="button" class="iv-seg-btn" data-action="iv-yn" data-v="yes">نعم</button>' +
-        '<button type="button" class="iv-seg-btn" data-action="iv-yn" data-v="no">لا</button>' +
+        '<button type="button" class="iv-seg-btn" data-action="iv-yn" data-v="yes">' + I('check') + '<span>نعم</span></button>' +
+        '<button type="button" class="iv-seg-btn" data-action="iv-yn" data-v="no">' + I('x') + '<span>لا</span></button>' +
         '</div><input type="hidden" name="q:' + esc(q.id) + '" value=""></div>';
     }).join('');
     return publicShell(
@@ -222,6 +222,36 @@
     return publicShell('<div class="apply-done">' + I('check') + '</div>' +
       '<div class="apply-h">وصلتنا إجاباتك' + (name ? '، شكراً ' + esc(name) : '') + '</div>' +
       '<div class="small muted">هنتواصل معاك في أقرب وقت. تقدر تقفل الصفحة.</div>');
+  }
+
+  /* إجابات الانترفيو داخل شاشة المعلم/التقييم (مطابقة بالتليفون ثم بالاسم) */
+  const tail10 = (p) => String(p || '').replace(/[^\d]/g, '').slice(-10);
+  function teacherCard(S, t) {
+    if (!t) return '';
+    const cs = S.data.interviewCandidates || [];
+    const tp = tail10(t.phone);
+    const nm = String(t.full_name || '').trim();
+    const c = cs.find((x) => tp.length >= 9 && tail10(x.phone) === tp) ||
+      cs.find((x) => nm && String(x.full_name || '').trim() === nm);
+    if (!c) return '';
+    const ans = answersOf(S, c.id);
+    const rows = (S.data.interviewQuestions || []).slice()
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+      .map((q) => {
+        const a = ans.find((x) => x.question_id === q.id);
+        if (!a) return '';
+        const v = q.kind === 'text' ? (a.value_text || '')
+          : (a.value_bool === true ? 'نعم' : a.value_bool === false ? 'لا' : '');
+        if (!v) return '';
+        return '<div class="iv-ans"><span class="iv-ans-q">' + esc(q.text) + '</span><span class="iv-ans-v">' + esc(v) + '</span></div>';
+      }).join('');
+    return '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'إجابات الانترفيو</h3><span class="spacer"></span>' +
+      '<span class="badge ' + stCls(c.status) + '">' + stLabel(c.status) + '</span></div><div class="card-body">' +
+      (c.interviewed_at ? '<div class="small muted" style="margin-bottom:8px">تاريخ الانترفيو: ' + U.date(c.interviewed_at) + '</div>' : '') +
+      (rows || '<div class="small muted">لا توجد إجابات مسجلة.</div>') +
+      (c.notes ? '<div class="small" style="margin-top:10px"><b>ملاحظات:</b> ' + esc(c.notes) + '</div>' : '') +
+      '<div class="row mt8"><button class="btn sm ghost" data-action="iv-open" data-id="' + esc(c.id) + '">فتح سجل الانترفيو</button></div>' +
+      '</div></div>';
   }
 
   /* ---------------- تصدير Excel ---------------- */
@@ -441,7 +471,7 @@
   window.Interviews = {
     list: list, form: form, settingsCards: settingsCards,
     publicLoading: publicLoading, publicError: publicError, publicForm: publicForm, publicDone: publicDone,
-    onClick: onClick, onSubmit: onSubmit, exportXlsx: exportXlsx,
+    teacherCard: teacherCard, onClick: onClick, onSubmit: onSubmit, exportXlsx: exportXlsx,
     stLabel: stLabel, stCls: stCls
   };
 })();

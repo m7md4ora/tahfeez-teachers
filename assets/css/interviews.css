@@ -257,3 +257,20 @@
 .nav-item .ico svg { width: 20px; height: 20px; stroke-width: 1.75; }
 .bottomnav .bn { gap: 4px; }
 .bottomnav .bn .ico svg { width: 22px; height: 22px; stroke-width: 1.75; }
+
+/* أزرار نعم / لا */
+.iv-seg:not([data-status]) { display: flex; background: transparent; padding: 0; gap: 10px; width: 100%; max-width: 320px; }
+.iv-seg:not([data-status]) .iv-seg-btn {
+  flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 44px; background: #fff; border: 1.5px solid #D5E0EB; color: #41586F; border-radius: 12px;
+  font-size: 15px; font-weight: 700;
+}
+.iv-seg:not([data-status]) .iv-seg-btn .ico-svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.iv-seg:not([data-status]) .iv-seg-btn:hover { background: #F5F8FB; }
+.iv-seg:not([data-status]) .iv-seg-btn[data-v="yes"].on { background: #E7F7EE; border-color: #1FB855; color: #12803A; box-shadow: 0 0 0 3px rgba(31,184,85,.14); }
+.iv-seg:not([data-status]) .iv-seg-btn[data-v="no"].on { background: #FDECEC; border-color: #E5484D; color: #B42328; box-shadow: 0 0 0 3px rgba(229,72,77,.13); }
+
+.iv-ans { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #EDF2F7; font-size: 14px; }
+.iv-ans:last-of-type { border-bottom: 0; }
+.iv-ans-q { color: #56708A; }
+.iv-ans-v { font-weight: 700; color: #0B1F33; text-align: left; }

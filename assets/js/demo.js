@@ -130,7 +130,7 @@ window.DEMO = (function () {
   ];
 
   window.DEMO.interviewCandidates = [
-    { id: 'ic1', full_name: 'محمود سيد عبد الله', phone: '01012345678', status: 'accepted', interviewed_at: '2026-12-07', token: 'tok-1', applied_at: '2026-12-07T18:20:00Z', notes: 'خبرة سنتين في حلقة تحفيظ' },
+    { id: 'ic1', full_name: 'محمود سيد عبد الله', phone: '0100 000 0003', status: 'accepted', interviewed_at: '2026-12-07', token: 'tok-1', applied_at: '2026-12-07T18:20:00Z', notes: 'خبرة سنتين في حلقة تحفيظ' },
     { id: 'ic2', full_name: 'ياسمين مصطفى كامل', phone: '01198765432', status: 'accepted', interviewed_at: '2026-12-08', token: 'tok-2', applied_at: null, notes: '' },
     { id: 'ic3', full_name: 'أحمد جمال الدين', phone: '01234567890', status: 'pending', interviewed_at: '2026-12-08', token: 'tok-3', applied_at: null, notes: 'محتاج نتأكد من مواعيده' },
     { id: 'ic4', full_name: 'هبة الله رمضان', phone: '01555667788', status: 'rejected', interviewed_at: '2026-12-06', token: 'tok-4', applied_at: '2026-12-06T20:00:00Z', notes: 'مش متاح تحضر أكتر من يوم' }

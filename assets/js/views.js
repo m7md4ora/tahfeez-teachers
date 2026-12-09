@@ -454,6 +454,7 @@
     return head('تقييم: ' + t.full_name, esc(p.name),
       '<button class="iconbtn" data-action="go" data-href="#/evaluations" aria-label="رجوع للتقييمات" title="رجوع">' + I('back') + '</button>' +
       '<button class="btn ghost" data-action="open-teacher" data-id="' + esc(t.id) + '">' + I('users') + 'ملف المعلم</button>') +
+      ((window.Interviews && window.Interviews.teacherCard) ? window.Interviews.teacherCard(S, t) : '') +
       '<form id="eval-form" data-teacher="' + esc(t.id) + '" data-period="' + esc(p.id) + '">' +
       '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'الدرجات</h3><span class="spacer"></span>' +
       '<span class="small muted">المجموع ' + U.num(maxTotal, 0) + '</span></div>' +
