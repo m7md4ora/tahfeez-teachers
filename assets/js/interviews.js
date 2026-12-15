@@ -27,9 +27,16 @@
       (action || '') + '</div>';
   }
 
-  const activeQs = (S) => (S.data.interviewQuestions || [])
-    .filter((q) => q.is_active !== false)
+  /* تابان: معلمين القرآن ومعلمين المواد — لكل تاب أسئلته ومرشحوه */
+  const TRACKS = { quran: 'معلمين القرآن', subjects: 'معلمين المواد' };
+  const TRACK_ORDER = ['quran', 'subjects'];
+  const trackOf = (row) => (row && row.track) || 'quran';
+  const trackLabel = (t) => TRACKS[t] || TRACKS.quran;
+
+  const qsOfTrack = (S, track) => (S.data.interviewQuestions || [])
+    .filter((q) => trackOf(q) === track)
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+  const activeQs = (S, track) => qsOfTrack(S, track).filter((q) => q.is_active !== false);
 
   const answersOf = (S, cid) => (S.data.interviewAnswers || []).filter((a) => a.candidate_id === cid);
   const candidates = (S) => (S.data.interviewCandidates || []).slice()
@@ -60,7 +67,9 @@
   /* ---------------- قائمة المرشحين ---------------- */
   function list(S) {
     const pub = !!S.publicRead;
-    const all = candidates(S);
+    const track = S.ivTrack || 'quran';
+    const everyone = candidates(S);
+    const all = everyone.filter((c) => trackOf(c) === track);
     const tab = S.ivTab || 'all';
     const counts = {
       all: all.length,
@@ -69,13 +78,20 @@
       pending: all.filter((c) => c.status === 'pending').length
     };
     const rows = (tab === 'all' ? all : all.filter((c) => c.status === tab));
-    const totalQs = activeQs(S).length;
+    const totalQs = activeQs(S, track).length;
 
     const tabs = [
       ['all', 'الكل'], ['accepted', 'مقبول'], ['rejected', 'مرفوض'], ['pending', 'تحت التقييم']
     ].map(([k, label]) =>
       '<button class="iv-tab' + (tab === k ? ' active' : '') + '" data-action="iv-tab" data-tab="' + k + '">' +
       esc(label) + '<span class="iv-count">' + U.int(counts[k]) + '</span></button>').join('');
+
+    const trackTabs = TRACK_ORDER.map((k) => {
+      const n = everyone.filter((c) => trackOf(c) === k).length;
+      return '<button class="iv-ttab' + (track === k ? ' active' : '') + '" data-action="iv-track" data-track="' + k + '">' +
+        I(k === 'quran' ? 'book' : 'clipboard') + '<span>' + esc(trackLabel(k)) + '</span>' +
+        '<span class="iv-count">' + U.int(n) + '</span></button>';
+    }).join('');
 
     const head_ = '<div class="iv-thead">' +
       '<span>الاسم</span><span>التليفون</span><span>النتيجة</span>' +
@@ -106,9 +122,16 @@
       : emptyState('users', tab === 'all' ? 'مفيش مرشحين لسه' : 'مفيش حد في الحالة دي',
         'ابدأ بإضافة أول مرشح من الزر فوق.', '');
 
+    const canSettings = !pub && (function () {
+      const r = (window.Store && Store.role) ? Store.role() : 'admin';
+      return r === 'admin' || r === 'supervisor';
+    })();
+
     return head('الانترفيو', U.int(all.length) + ' مرشح · ' + U.int(counts.accepted) + ' مقبول',
+      (canSettings ? '<button class="btn ghost" data-action="iv-q-settings">' + I('settings') + 'إعدادات الأسئلة</button>' : '') +
       '<button class="btn ghost" data-action="iv-export">' + I('save') + 'تصدير Excel</button>' +
       '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>') +
+      '<div class="iv-tabs tracks">' + trackTabs + '</div>' +
       '<div class="iv-tabs">' + tabs + '</div>' + body +
       '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
   }
@@ -120,13 +143,15 @@
       return head('مرشح غير موجود', '', '<button class="btn ghost" data-action="go" data-href="#/interviews">رجوع</button>') +
         '<div class="card">' + emptyState('alert', 'المرشح مش موجود', '', '') + '</div>';
     }
+    const track = c ? trackOf(c) : (S.ivNewTrack || S.ivTrack || 'quran');
+    const qsList = activeQs(S, track);
     const ans = c ? answersOf(S, c.id) : [];
     const valOf = (qid) => {
       const a = ans.find((x) => x.question_id === qid);
       return a || {};
     };
 
-    const qs = activeQs(S).map((q) => {
+    const qs = qsList.map((q) => {
       const a = valOf(q.id);
       if (q.kind === 'text') {
         return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
@@ -155,9 +180,10 @@
       : '';
 
     return head(c ? 'تعديل مرشح' : 'مرشح جديد',
-      c ? esc(c.full_name) : 'سجّل البيانات وأجب على الأسئلة بسرعة',
+      c ? esc(c.full_name) : 'سجّل البيانات وأجب على أسئلة ' + esc(trackLabel(track)),
       '<button class="btn ghost" data-action="go" data-href="#/interviews">' + I('back') + 'رجوع</button>') +
       '<form id="iv-form" data-id="' + esc(c ? c.id : '') + '" autocomplete="off">' +
+      '<input type="hidden" name="track" value="' + esc(track) + '">' +
       '<div class="card mb16"><div class="card-body">' +
       '<div class="grid3">' +
       '<div class="field"><label>الاسم *</label><input class="input" name="full_name" required value="' + esc(c ? c.full_name : '') + '" placeholder="اسم المرشح"></div>' +
@@ -165,7 +191,8 @@
       '<div class="field"><label>تاريخ الانترفيو</label><input class="input" type="date" name="interviewed_at" value="' + esc(c ? (c.interviewed_at || '') : new Date().toISOString().slice(0, 10)) + '"></div>' +
       '</div></div></div>' +
       '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'أسئلة الانترفيو</h3><span class="spacer"></span>' +
-      '<span class="small muted">' + U.int(activeQs(S).length) + ' سؤال</span></div>' +
+      '<span class="badge mut">' + esc(trackLabel(track)) + '</span>' +
+      '<span class="small muted">' + U.int(qsList.length) + ' سؤال</span></div>' +
       '<div class="card-body tight">' + (qs || emptyState('list', 'مفيش أسئلة', 'ضيف الأسئلة من الإدارة.', '')) + '</div></div>' +
       '<div class="card mb16"><div class="card-body"><div class="field"><label>ملاحظات</label>' +
       '<textarea class="input" name="notes" rows="3" placeholder="أي حاجة عايز تفتكرها عن المرشح">' + esc(c && c.notes ? c.notes : '') + '</textarea></div></div></div>' +
@@ -256,57 +283,72 @@
 
   /* ---------------- تصدير Excel ---------------- */
   function exportXlsx(S) {
-    const qs = activeQs(S);
-    const rows = candidates(S);
-    if (!rows.length) { U.toast('مفيش مرشحين للتصدير', 'err'); return; }
-    const header = ['الاسم', 'التليفون', 'تاريخ الانترفيو', 'النتيجة', 'أرسل الفورم', 'ملاحظات']
-      .concat(qs.map((q) => q.text))
-      .concat(['واتساب']);
-    const aoa = [header];
-    rows.forEach((c) => {
-      const ans = answersOf(S, c.id);
-      const line = [c.full_name, c.phone || '', c.interviewed_at || '', stLabel(c.status),
-        c.applied_at ? 'نعم' : 'لا', c.notes || ''];
-      qs.forEach((q) => {
-        const a = ans.find((x) => x.question_id === q.id) || {};
-        line.push(q.kind === 'text' ? (a.value_text || '')
-          : (a.value_bool === true ? 'نعم' : a.value_bool === false ? 'لا' : ''));
-      });
-      line.push('');
-      aoa.push(line);
-    });
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    const waCol = header.length - 1;
-    rows.forEach((c, i) => {
-      const addr = XLSX.utils.encode_cell({ r: i + 1, c: waCol });
-      ws[addr] = { t: 's', v: 'فتح واتساب', l: { Target: waLink(S, c), Tooltip: 'افتح محادثة واتساب' } };
-    });
-    ws['!cols'] = header.map((h, i) => ({ wch: i === 0 ? 22 : (i === 1 ? 15 : (i === 5 ? 26 : (i === waCol ? 15 : (i < 6 ? 13 : 16)))) }));
-    if (!ws['!views']) ws['!views'] = [{ RTL: true }];
+    const all = candidates(S);
+    if (!all.length) { U.toast('مفيش مرشحين للتصدير', 'err'); return; }
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'الانترفيو');
+    let sheets = 0;
+    TRACK_ORDER.forEach((track) => {
+      const qs = activeQs(S, track);
+      const rows = all.filter((c) => trackOf(c) === track);
+      if (!rows.length) return;
+      const header = ['الاسم', 'التليفون', 'تاريخ الانترفيو', 'النتيجة', 'أرسل الفورم', 'ملاحظات']
+        .concat(qs.map((q) => q.text))
+        .concat(['واتساب']);
+      const aoa = [header];
+      rows.forEach((c) => {
+        const ans = answersOf(S, c.id);
+        const line = [c.full_name, c.phone || '', c.interviewed_at || '', stLabel(c.status),
+          c.applied_at ? 'نعم' : 'لا', c.notes || ''];
+        qs.forEach((q) => {
+          const a = ans.find((x) => x.question_id === q.id) || {};
+          line.push(q.kind === 'text' ? (a.value_text || '')
+            : (a.value_bool === true ? 'نعم' : a.value_bool === false ? 'لا' : ''));
+        });
+        line.push('');
+        aoa.push(line);
+      });
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const waCol = header.length - 1;
+      rows.forEach((c, i) => {
+        const addr = XLSX.utils.encode_cell({ r: i + 1, c: waCol });
+        ws[addr] = { t: 's', v: 'فتح واتساب', l: { Target: waLink(S, c), Tooltip: 'افتح محادثة واتساب' } };
+      });
+      ws['!cols'] = header.map((h, i) => ({ wch: i === 0 ? 22 : (i === 1 ? 15 : (i === 5 ? 26 : (i === waCol ? 15 : (i < 6 ? 13 : 16)))) }));
+      if (!ws['!views']) ws['!views'] = [{ RTL: true }];
+      XLSX.utils.book_append_sheet(wb, ws, trackLabel(track).slice(0, 31));
+      sheets++;
+    });
+    if (!sheets) { U.toast('مفيش مرشحين للتصدير', 'err'); return; }
     XLSX.writeFile(wb, 'الانترفيو-' + new Date().toISOString().slice(0, 10) + '.xlsx');
   }
 
   /* ---------------- الإعدادات ---------------- */
   function settingsCards(S) {
-    const qs = (S.data.interviewQuestions || []).slice()
-      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
-    const rows = qs.map((q) =>
+    const track = S.ivQTrack || 'quran';
+    const qs = qsOfTrack(S, track);
+    const rows = qs.map((q, i) =>
       '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(q.text) +
       (q.is_active === false ? ' <span class="badge mut">موقوف</span>' : '') + '</div>' +
       '<div class="crit-meta">' + (q.kind === 'text' ? 'إجابة مكتوبة' : 'نعم / لا') +
       ' · الترتيب ' + U.num(q.sort_order, 0) + '</div></div>' +
       '<div class="crit-actions">' +
+      '<button class="iconbtn" data-action="iv-q-up" data-id="' + esc(q.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="تحريك لأعلى" title="تحريك لأعلى">' + I('up') + '</button>' +
+      '<button class="iconbtn" data-action="iv-q-down" data-id="' + esc(q.id) + '"' + (i === qs.length - 1 ? ' disabled' : '') + ' aria-label="تحريك لأسفل" title="تحريك لأسفل">' + I('down') + '</button>' +
       '<button class="iconbtn" data-action="iv-q-edit" data-id="' + esc(q.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
       '<button class="iconbtn danger" data-action="iv-q-del" data-id="' + esc(q.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
       '</div></div>').join('');
 
+    const qTabs = TRACK_ORDER.map((k) =>
+      '<button class="iv-tab' + (track === k ? ' active' : '') + '" data-action="iv-q-track" data-track="' + k + '">' +
+      esc(trackLabel(k)) + '<span class="iv-count">' + U.int(qsOfTrack(S, k).length) + '</span></button>').join('');
+
     return '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'أسئلة الانترفيو</h3><span class="spacer"></span>' +
       '<span class="small muted">' + U.int(qs.length) + ' سؤال</span></div>' +
-      '<div class="card-body tight">' + (rows || emptyState('list', 'مفيش أسئلة', 'ضيف أول سؤال.', '')) + '</div>' +
+      '<div class="card-body" style="padding-bottom:0"><div class="iv-tabs">' + qTabs + '</div></div>' +
+      '<div class="card-body tight">' + (rows || emptyState('list', 'مفيش أسئلة في التاب دي', 'ضيف أول سؤال.', '')) + '</div>' +
       '<div class="card-body" style="border-top:1px solid #E6ECF3"><div class="row">' +
-      '<button class="btn sm" data-action="iv-q-add">' + I('plus') + 'سؤال جديد</button></div></div></div>' +
+      '<button class="btn sm" data-action="iv-q-add">' + I('plus') + 'سؤال جديد في ' + esc(trackLabel(track)) + '</button>' +
+      '<span class="small muted">الترتيب بيتحفظ لوحده مع كل تحريك.</span></div></div></div>' +
 
       '<div class="card mb16"><div class="card-head"><h3>' + I('mail') + 'رسالة الواتساب</h3></div><div class="card-body">' +
       '<div class="small muted" style="margin-bottom:8px">النص اللي بيتبعت للمرشح المقبول، ولينك الفورم بيتضاف تلقائيًا في آخر الرسالة.</div>' +
@@ -319,7 +361,33 @@
   /* ---------------- أحداث ---------------- */
   function onClick(a, el, S) {
     if (a === 'iv-tab') { S.ivTab = el.dataset.tab; window.App.render(); return true; }
-    if (a === 'iv-add') { location.hash = '#/interview'; return true; }
+    if (a === 'iv-track') { S.ivTrack = el.dataset.track; S.ivTab = 'all'; window.App.render(); return true; }
+    if (a === 'iv-q-track') { S.ivQTrack = el.dataset.track; window.App.render(); return true; }
+    if (a === 'iv-add') { S.ivNewTrack = S.ivTrack || 'quran'; location.hash = '#/interview'; return true; }
+    if (a === 'iv-q-up' || a === 'iv-q-down') {
+      const track = S.ivQTrack || 'quran';
+      const arr = qsOfTrack(S, track).slice();
+      const i = arr.findIndex((q) => q.id === el.dataset.id);
+      const j = a === 'iv-q-up' ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= arr.length) return true;
+      arr.splice(j, 0, arr.splice(i, 1)[0]);
+      (async () => {
+        try {
+          for (let k = 0; k < arr.length; k++) {
+            const q = arr[k];
+            const order = (k + 1) * 10;
+            if (Number(q.sort_order || 0) === order) continue;
+            await Store.saveInterviewQuestion({
+              id: q.id, text: q.text, kind: q.kind, sort_order: order,
+              is_active: q.is_active !== false, track: trackOf(q)
+            });
+          }
+          await window.App.refresh();
+          U.toast('تم حفظ الترتيب', 'ok');
+        } catch (e) { U.toast(e.message || 'تعذّر حفظ الترتيب', 'err'); }
+      })();
+      return true;
+    }
     if (a === 'iv-open') { location.hash = '#/interview/' + el.dataset.id; return true; }
     if (a === 'iv-export') { exportXlsx(S); return true; }
     if (a === 'iv-yn') {
@@ -348,19 +416,30 @@
       })();
       return true;
     }
+    if (a === 'iv-q-settings') {
+      S.ivQTrack = S.ivTrack || 'quran';
+      S.focusQuestions = true;
+      location.hash = '#/settings';
+      return true;
+    }
     if (a === 'iv-q-add' || a === 'iv-q-edit') {
       const q = a === 'iv-q-edit' ? (S.data.interviewQuestions || []).find((x) => x.id === el.dataset.id) : null;
+      const qTrack = q ? trackOf(q) : (S.ivQTrack || 'quran');
       U.modal({
-        title: q ? 'تعديل السؤال' : 'سؤال جديد',
+        title: q ? 'تعديل السؤال' : 'سؤال جديد — ' + trackLabel(qTrack),
         body: '<form id="iv-q-form" data-id="' + esc(q ? q.id : '') + '">' +
           U.field('نص السؤال *', U.input('text', q ? q.text : '', 'required placeholder="مثال: سكنك قريب من مقر الحلقة؟"')) +
           '<div class="grid2">' +
+          U.field('التاب', U.select('track', [
+            { value: 'quran', label: 'معلمين القرآن' },
+            { value: 'subjects', label: 'معلمين المواد' }
+          ], qTrack)) +
           U.field('نوع الإجابة', U.select('kind', [
             { value: 'yes_no', label: 'نعم / لا' },
             { value: 'text', label: 'إجابة مكتوبة' }
           ], q ? q.kind : 'yes_no')) +
-          U.field('الترتيب', U.input('sort_order', q ? q.sort_order : (activeQs(S).length + 1) * 10, 'type="number" min="0" step="10"')) +
           '</div>' +
+          U.field('الترتيب', U.input('sort_order', q ? q.sort_order : (qsOfTrack(S, qTrack).length + 1) * 10, 'type="number" min="0" step="10"')) +
           '<div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:600">' +
           '<input type="checkbox" name="is_active" ' + (!q || q.is_active !== false ? 'checked' : '') + '> السؤال مفعّل</label></div>' +
           '</form>',
@@ -374,7 +453,8 @@
         const payload = {
           text: String(fd.get('text') || '').trim(),
           kind: fd.get('kind'), sort_order: Number(fd.get('sort_order') || 0),
-          is_active: fd.get('is_active') === 'on', id: f.dataset.id || undefined
+          is_active: fd.get('is_active') === 'on', id: f.dataset.id || undefined,
+          track: fd.get('track') || 'quran'
         };
         if (!payload.text) { U.toast('اكتب نص السؤال', 'err'); return; }
         try { await Store.saveInterviewQuestion(payload); U.closeModal(); U.toast('تم الحفظ', 'ok'); await window.App.refresh(); }
@@ -413,6 +493,7 @@
         phone: String(fd.get('phone') || '').trim(),
         interviewed_at: fd.get('interviewed_at') || null,
         status: fd.get('status') || 'pending',
+        track: String(fd.get('track') || 'quran'),
         notes: String(fd.get('notes') || '').trim() || null,
         answers: answers
       };

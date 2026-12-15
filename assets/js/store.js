@@ -356,7 +356,8 @@
     async saveInterviewQuestion(q) {
       const payload = {
         text: q.text, kind: q.kind || 'yes_no',
-        sort_order: Number(q.sort_order) || 0, is_active: q.is_active !== false
+        sort_order: Number(q.sort_order) || 0, is_active: q.is_active !== false,
+        track: q.track || 'quran'
       };
       if (this.mode === 'demo') {
         if (q.id) {
@@ -391,7 +392,8 @@
       const payload = {
         full_name: c.full_name, phone: c.phone,
         interviewed_at: c.interviewed_at || null,
-        status: c.status || 'pending', notes: c.notes || null
+        status: c.status || 'pending', notes: c.notes || null,
+        track: c.track || 'quran'
       };
       if (this.mode === 'demo') {
         let id = c.id;

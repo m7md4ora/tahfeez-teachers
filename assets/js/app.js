@@ -48,7 +48,7 @@
     'add-teacher', 'edit-teacher', 'delete-teacher',
     'add-criterion', 'edit-criterion', 'delete-criterion',
     'add-account', 'delete-account', 'toggle-account', 'reset-account',
-    'iv-del', 'iv-q-add', 'iv-q-edit', 'iv-q-del',
+    'iv-del', 'iv-q-add', 'iv-q-edit', 'iv-q-del', 'iv-q-up', 'iv-q-down',
     'logout'
   ];
   const READONLY_MSG = 'العرض العام للقراءة فقط — سجّل الدخول عشان تعدّل.';
@@ -283,6 +283,15 @@
       const el = document.querySelector('[data-action="search"]');
       if (el) { el.focus(); el.selectionStart = el.selectionEnd = el.value.length; }
       S.focusSearch = false;
+    }
+    if (S.focusQuestions) {
+      const q = document.querySelector('[data-action="iv-q-add"]');
+      if (q && q.closest('.card')) {
+        const card = q.closest('.card');
+        card.style.scrollMarginTop = '88px';
+        card.scrollIntoView({ block: 'start' });
+      }
+      S.focusQuestions = false;
     }
     if (S.route.name === 'evaluation') updateEvalSummary();
   }

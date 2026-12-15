@@ -120,20 +120,32 @@ window.DEMO = (function () {
 (function () {
   if (!window.DEMO) return;
   window.DEMO.interviewQuestions = [
-    { id: 'iq1', text: 'السن', kind: 'text', sort_order: 1, is_active: true },
-    { id: 'iq2', text: 'خريج إيه؟', kind: 'text', sort_order: 2, is_active: true },
-    { id: 'iq3', text: 'معاك لاب أو تابلت؟', kind: 'yes_no', sort_order: 3, is_active: true },
-    { id: 'iq4', text: 'معاك إجازة؟', kind: 'yes_no', sort_order: 4, is_active: true },
-    { id: 'iq5', text: 'النقاب؟', kind: 'yes_no', sort_order: 5, is_active: true },
-    { id: 'iq6', text: 'اشتغلت أونلاين قبل كده؟', kind: 'yes_no', sort_order: 6, is_active: true },
-    { id: 'iq7', text: 'سعر الساعة المناسب ليك كام؟', kind: 'text', sort_order: 7, is_active: true }
+    /* تاب معلمين القرآن */
+    { id: 'iq1', track: 'quran', text: 'السن', kind: 'text', sort_order: 10, is_active: true },
+    { id: 'iq2', track: 'quran', text: 'خريج إيه؟', kind: 'text', sort_order: 20, is_active: true },
+    { id: 'iq3', track: 'quran', text: 'معاك لاب أو تابلت؟', kind: 'yes_no', sort_order: 30, is_active: true },
+    { id: 'iq4', track: 'quran', text: 'معاك إجازة؟', kind: 'yes_no', sort_order: 40, is_active: true },
+    { id: 'iq5', track: 'quran', text: 'النقاب؟', kind: 'yes_no', sort_order: 50, is_active: true },
+    { id: 'iq6', track: 'quran', text: 'اشتغلت أونلاين قبل كده؟', kind: 'yes_no', sort_order: 60, is_active: true },
+    { id: 'iq7', track: 'quran', text: 'سعر الساعة المناسب ليك كام؟', kind: 'text', sort_order: 70, is_active: true },
+    /* تاب معلمين المواد */
+    { id: 'is1', track: 'subjects', text: 'المادة اللي بتدرّسها إيه؟', kind: 'text', sort_order: 10, is_active: true },
+    { id: 'is2', track: 'subjects', text: 'مؤهلك الدراسي', kind: 'text', sort_order: 20, is_active: true },
+    { id: 'is3', track: 'subjects', text: 'سنين خبرتك في تدريس المادة', kind: 'text', sort_order: 30, is_active: true },
+    { id: 'is4', track: 'subjects', text: 'درّست في مجموعة صغيرة أو أونلاين قبل كده؟', kind: 'yes_no', sort_order: 40, is_active: true },
+    { id: 'is5', track: 'subjects', text: 'تقدر تجهّز خطة درس أسبوعية قبل كل حصة؟', kind: 'yes_no', sort_order: 50, is_active: true },
+    { id: 'is6', track: 'subjects', text: 'عندك خطة واضحة للطالب الضعيف؟', kind: 'yes_no', sort_order: 60, is_active: true },
+    { id: 'is7', track: 'subjects', text: 'بتسيطر على فصل مشاغب إزاي من غير عصبية؟', kind: 'text', sort_order: 70, is_active: true },
+    { id: 'is8', track: 'subjects', text: 'سعر الحصة المناسب ليك كام؟', kind: 'text', sort_order: 80, is_active: true }
   ];
 
   window.DEMO.interviewCandidates = [
-    { id: 'ic1', full_name: 'محمود سيد عبد الله', phone: '0100 000 0003', status: 'accepted', interviewed_at: '2026-12-07', token: 'tok-1', applied_at: '2026-12-07T18:20:00Z', notes: 'خبرة سنتين في حلقة تحفيظ' },
-    { id: 'ic2', full_name: 'ياسمين مصطفى كامل', phone: '01198765432', status: 'accepted', interviewed_at: '2026-12-08', token: 'tok-2', applied_at: null, notes: '' },
-    { id: 'ic3', full_name: 'أحمد جمال الدين', phone: '01234567890', status: 'pending', interviewed_at: '2026-12-08', token: 'tok-3', applied_at: null, notes: 'محتاج نتأكد من مواعيده' },
-    { id: 'ic4', full_name: 'هبة الله رمضان', phone: '01555667788', status: 'rejected', interviewed_at: '2026-12-06', token: 'tok-4', applied_at: '2026-12-06T20:00:00Z', notes: 'مش متاح تحضر أكتر من يوم' }
+    { id: 'ic1', track: 'quran', full_name: 'محمود سيد عبد الله', phone: '0100 000 0003', status: 'accepted', interviewed_at: '2026-12-07', token: 'tok-1', applied_at: '2026-12-07T18:20:00Z', notes: 'خبرة سنتين في حلقة تحفيظ' },
+    { id: 'ic2', track: 'quran', full_name: 'ياسمين مصطفى كامل', phone: '01198765432', status: 'accepted', interviewed_at: '2026-12-08', token: 'tok-2', applied_at: null, notes: '' },
+    { id: 'ic3', track: 'quran', full_name: 'أحمد جمال الدين', phone: '01234567890', status: 'pending', interviewed_at: '2026-12-08', token: 'tok-3', applied_at: null, notes: 'محتاج نتأكد من مواعيده' },
+    { id: 'ic4', track: 'quran', full_name: 'هبة الله رمضان', phone: '01555667788', status: 'rejected', interviewed_at: '2026-12-06', token: 'tok-4', applied_at: '2026-12-06T20:00:00Z', notes: 'مش متاح تحضر أكتر من يوم' },
+    { id: 'ic5', track: 'subjects', full_name: 'سارة عبد الرحمن فهمي', phone: '01098765432', status: 'accepted', interviewed_at: '2026-12-09', token: 'tok-5', applied_at: '2026-12-09T17:05:00Z', notes: '٤ سنين خبرة في تدريس الرياضيات' },
+    { id: 'ic6', track: 'subjects', full_name: 'كريم مصطفى السيد', phone: '01288776655', status: 'pending', interviewed_at: '2026-12-10', token: 'tok-6', applied_at: null, notes: 'لغة عربية — محتاج نتأكد من مواعيده' }
   ];
   window.DEMO.interviewAnswers = [
     { candidate_id: 'ic1', question_id: 'iq1', value_bool: null, value_text: '24' },
@@ -146,6 +158,14 @@ window.DEMO = (function () {
     { candidate_id: 'ic3', question_id: 'iq1', value_bool: null, value_text: '27' },
     { candidate_id: 'ic3', question_id: 'iq2', value_bool: null, value_text: 'آداب' },
     { candidate_id: 'ic3', question_id: 'iq3', value_bool: true, value_text: null },
-    { candidate_id: 'ic3', question_id: 'iq4', value_bool: true, value_text: null }
+    { candidate_id: 'ic3', question_id: 'iq4', value_bool: true, value_text: null },
+    { candidate_id: 'ic5', question_id: 'is1', value_bool: null, value_text: 'رياضيات' },
+    { candidate_id: 'ic5', question_id: 'is2', value_bool: null, value_text: 'بكالوريوس علوم' },
+    { candidate_id: 'ic5', question_id: 'is3', value_bool: null, value_text: '4 سنين' },
+    { candidate_id: 'ic5', question_id: 'is4', value_bool: true, value_text: null },
+    { candidate_id: 'ic5', question_id: 'is5', value_bool: true, value_text: null },
+    { candidate_id: 'ic5', question_id: 'is6', value_bool: true, value_text: null },
+    { candidate_id: 'ic5', question_id: 'is7', value_bool: null, value_text: 'أقسم الفصل لمجموعات وأخلي لكل مجموعة مسؤول' },
+    { candidate_id: 'ic5', question_id: 'is8', value_bool: null, value_text: '100 جنيه' }
   ];
 })();
