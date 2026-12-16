@@ -23,7 +23,8 @@
     { key: 'dashboard', label: 'لوحة النتائج', icon: 'chart', href: '#/dashboard', group: 'التقييم' },
     { key: 'teachers', label: 'المعلمون', icon: 'users', href: '#/teachers' },
     { key: 'evaluations', label: 'التقييمات', icon: 'clipboard-check', href: '#/evaluations' },
-    { key: 'interviews', label: 'الانترفيو', icon: 'user-check', href: '#/interviews', group: 'الانترفيو' },
+    { key: 'iv-quran', label: 'انترفيو معلمين القرآن', short: 'انترفيو القرآن', icon: 'book', href: '#/interviews/quran', group: 'الانترفيو' },
+    { key: 'iv-subjects', label: 'انترفيو معلمين المواد', short: 'انترفيو المواد', icon: 'clipboard', href: '#/interviews/subjects' },
     { key: 'settings', label: 'الإدارة', icon: 'settings', href: '#/settings', group: 'الإدارة', roles: ['admin', 'supervisor'] }
   ];
 
@@ -102,8 +103,14 @@
     if (p[0] === 'evaluations') return { name: 'evaluations', params: {} };
     if (p[0] === 'evaluation') return { name: 'evaluation', params: { teacherId: p[1], periodId: p[2] } };
     if (p[0] === 'settings') return { name: 'settings', params: {} };
-    if (p[0] === 'interviews') return { name: 'interviews', params: {} };
-    if (p[0] === 'interview') return { name: 'interview', params: { id: p[1] || null } };
+    if (p[0] === 'interviews') return { name: 'interviews', params: { track: p[1] === 'subjects' ? 'subjects' : 'quran' } };
+    if (p[0] === 'interview') return {
+      name: 'interview',
+      params: {
+        id: (p[1] && p[1] !== 'new') ? p[1] : null,
+        track: p[2] === 'subjects' ? 'subjects' : (p[2] === 'quran' ? 'quran' : null)
+      }
+    };
     if (p[0] === 'apply') return { name: 'apply', params: { token: p[1] || '' } };
     if (p[0] === 'me') return { name: 'me', params: {} };
     return { name: 'dashboard', params: {} };
@@ -113,7 +120,15 @@
     const n = S.route.name;
     if (n === 'teacher') return 'teachers';
     if (n === 'evaluation') return 'evaluations';
-    if (n === 'interview') return 'interviews';
+    if (n === 'interviews') return S.route.params.track === 'subjects' ? 'iv-subjects' : 'iv-quran';
+    if (n === 'interview') {
+      let t = S.route.params.track;
+      if (!t && S.data && S.route.params.id) {
+        const c = (S.data.interviewCandidates || []).find((x) => x.id === S.route.params.id);
+        t = c && c.track;
+      }
+      return t === 'subjects' ? 'iv-subjects' : 'iv-quran';
+    }
     return n;
   }
 
@@ -154,7 +169,7 @@
         lastGroup = n.group;
       }
       return pre + '<button class="' + cls + (activeKey() === n.key ? ' active' : '') + '" data-action="go" data-href="' + n.href + '">' +
-        '<span class="ico">' + U.icon(n.icon) + '</span><span>' + n.label + '</span></button>';
+        '<span class="ico">' + U.icon(n.icon) + '</span><span>' + (cls === 'bn' && n.short ? n.short : n.label) + '</span></button>';
     }).join('');
   }
 
@@ -264,8 +279,8 @@
     if (r.name === 'teacher') return V.teacherProfile(S, r.params.id);
     if (r.name === 'evaluations') return V.evaluations(S);
     if (r.name === 'evaluation') return V.evaluationForm(S, r.params.teacherId, r.params.periodId || S.periodId);
-    if (r.name === 'interviews') return window.Interviews.list(S);
-    if (r.name === 'interview') return window.Interviews.form(S, r.params.id);
+    if (r.name === 'interviews') return window.Interviews.list(S, r.params.track);
+    if (r.name === 'interview') return window.Interviews.form(S, r.params.id, r.params.track);
     if (r.name === 'settings') return V.settings(S);
     if (r.name === 'me') return V.myFile(S);
     return V.dashboard(S);

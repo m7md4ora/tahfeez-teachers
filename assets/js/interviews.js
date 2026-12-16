@@ -32,6 +32,7 @@
   const TRACK_ORDER = ['quran', 'subjects'];
   const trackOf = (row) => (row && row.track) || 'quran';
   const trackLabel = (t) => TRACKS[t] || TRACKS.quran;
+  const trackTitle = (t) => (t === 'subjects' ? 'انترفيو معلمين المواد' : 'انترفيو معلمين القرآن');
 
   const qsOfTrack = (S, track) => (S.data.interviewQuestions || [])
     .filter((q) => trackOf(q) === track)
@@ -82,9 +83,9 @@
   }
 
   /* ---------------- قائمة المرشحين ---------------- */
-  function list(S) {
+  function list(S, trackParam) {
     const pub = !!S.publicRead;
-    const track = S.ivTrack || 'quran';
+    const track = trackParam === 'subjects' ? 'subjects' : 'quran';
     const everyone = candidates(S);
     const all = everyone.filter((c) => trackOf(c) === track);
     const tab = S.ivTab || 'all';
@@ -102,13 +103,6 @@
     ].map(([k, label]) =>
       '<button class="iv-tab' + (tab === k ? ' active' : '') + '" data-action="iv-tab" data-tab="' + k + '">' +
       esc(label) + '<span class="iv-count">' + U.int(counts[k]) + '</span></button>').join('');
-
-    const trackTabs = TRACK_ORDER.map((k) => {
-      const n = everyone.filter((c) => trackOf(c) === k).length;
-      return '<button class="iv-ttab' + (track === k ? ' active' : '') + '" data-action="iv-track" data-track="' + k + '">' +
-        I(k === 'quran' ? 'book' : 'clipboard') + '<span>' + esc(trackLabel(k)) + '</span>' +
-        '<span class="iv-count">' + U.int(n) + '</span></button>';
-    }).join('');
 
     const head_ = '<div class="iv-thead">' +
       '<span>الاسم</span><span>التليفون</span><span>النتيجة</span>' +
@@ -144,23 +138,22 @@
       return r === 'admin' || r === 'supervisor';
     })();
 
-    return head('الانترفيو', U.int(all.length) + ' مرشح · ' + U.int(counts.accepted) + ' مقبول',
-      (canSettings ? '<button class="btn ghost" data-action="iv-q-settings">' + I('settings') + 'إعدادات الأسئلة</button>' : '') +
+    return head(trackTitle(track), U.int(all.length) + ' مرشح · ' + U.int(counts.accepted) + ' مقبول',
+      (canSettings ? '<button class="btn ghost" data-action="iv-q-settings" data-track="' + track + '">' + I('settings') + 'إعدادات الأسئلة</button>' : '') +
       '<button class="btn ghost" data-action="iv-export">' + I('save') + 'تصدير Excel</button>' +
-      '<button class="btn" data-action="iv-add">' + I('plus') + 'مرشح جديد</button>') +
-      '<div class="iv-tabs tracks">' + trackTabs + '</div>' +
+      '<button class="btn" data-action="iv-add" data-track="' + track + '">' + I('plus') + 'مرشح جديد</button>') +
       '<div class="iv-tabs">' + tabs + '</div>' + body +
       '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
   }
 
   /* ---------------- فورم الانترفيو ---------------- */
-  function form(S, id) {
+  function form(S, id, trackParam) {
     const c = id ? (S.data.interviewCandidates || []).find((x) => x.id === id) : null;
     if (id && !c) {
-      return head('مرشح غير موجود', '', '<button class="btn ghost" data-action="go" data-href="#/interviews">رجوع</button>') +
+      return head('مرشح غير موجود', '', '<button class="btn ghost" data-action="go" data-href="#/interviews/' + (trackParam || 'quran') + '">رجوع</button>') +
         '<div class="card">' + emptyState('alert', 'المرشح مش موجود', '', '') + '</div>';
     }
-    const track = c ? trackOf(c) : (S.ivNewTrack || S.ivTrack || 'quran');
+    const track = c ? trackOf(c) : (trackParam === 'subjects' || trackParam === 'quran' ? trackParam : (S.ivNewTrack || 'quran'));
     const qsList = activeQs(S, track);
     const ans = c ? answersOf(S, c.id) : [];
     const valOf = (qid) => {
@@ -202,7 +195,7 @@
 
     return head(c ? 'تعديل مرشح' : 'مرشح جديد',
       c ? esc(c.full_name) : 'سجّل البيانات وأجب على أسئلة ' + esc(trackLabel(track)),
-      '<button class="btn ghost" data-action="go" data-href="#/interviews">' + I('back') + 'رجوع</button>') +
+      '<button class="btn ghost" data-action="go" data-href="#/interviews/' + track + '">' + I('back') + 'رجوع</button>') +
       '<form id="iv-form" data-id="' + esc(c ? c.id : '') + '" autocomplete="off">' +
       '<input type="hidden" name="track" value="' + esc(track) + '">' +
       '<div class="card mb16"><div class="card-body">' +
@@ -223,7 +216,7 @@
       '<div class="small muted" style="margin-top:8px">اختار النتيجة بعد ما تخلص الأسئلة والملاحظات.</div>' +
       '</div></div></div>' +
       '<div class="row"><button class="btn" type="submit">' + I('save') + 'حفظ</button>' +
-      '<button class="btn ghost" type="button" data-action="go" data-href="#/interviews">إلغاء</button></div>' +
+      '<button class="btn ghost" type="button" data-action="go" data-href="#/interviews/' + track + '">إلغاء</button></div>' +
       '</form>' + linkBox +
       '<div class="footer-note">نظام متابعة جودة المعلمين — نسخة الأساس 0.1</div>';
   }
@@ -407,9 +400,14 @@
   /* ---------------- أحداث ---------------- */
   function onClick(a, el, S) {
     if (a === 'iv-tab') { S.ivTab = el.dataset.tab; window.App.render(); return true; }
-    if (a === 'iv-track') { S.ivTrack = el.dataset.track; S.ivTab = 'all'; window.App.render(); return true; }
     if (a === 'iv-q-track') { S.ivQTrack = el.dataset.track; window.App.render(); return true; }
-    if (a === 'iv-add') { S.ivNewTrack = S.ivTrack || 'quran'; location.hash = '#/interview'; return true; }
+    if (a === 'iv-add') {
+      const tr = el.dataset.track === 'subjects' ? 'subjects' : 'quran';
+      S.ivNewTrack = tr;
+      S.ivTab = 'all';
+      location.hash = '#/interview/new/' + tr;
+      return true;
+    }
     if (a === 'iv-q-up' || a === 'iv-q-down') {
       const track = S.ivQTrack || 'quran';
       const arr = qsOfTrack(S, track).slice();
@@ -463,7 +461,7 @@
       return true;
     }
     if (a === 'iv-q-settings') {
-      S.ivQTrack = S.ivTrack || 'quran';
+      S.ivQTrack = el.dataset.track === 'subjects' ? 'subjects' : 'quran';
       S.focusQuestions = true;
       location.hash = '#/settings';
       return true;
@@ -609,7 +607,7 @@
           const id = await Store.saveCandidate(payload);
           U.toast('تم الحفظ', 'ok');
           await window.App.refresh();
-          location.hash = payload.id ? '#/interviews' : '#/interview/' + id;
+          location.hash = payload.id ? ('#/interviews/' + (payload.track || 'quran')) : ('#/interview/' + id);
           if (!payload.id) window.App.render();
         } catch (err) { U.toast(err.message || 'تعذّر الحفظ', 'err'); }
       })();
