@@ -119,6 +119,15 @@ window.DEMO = (function () {
 /* بيانات الانترفيو للعرض التجريبي */
 (function () {
   if (!window.DEMO) return;
+  /* قايمة المواد اللي سؤال «المادة» بيختار منها */
+  window.DEMO.subjects = [
+    { id: 'sj1', name: 'رياضيات', sort_order: 10, is_active: true },
+    { id: 'sj2', name: 'لغة عربية', sort_order: 20, is_active: true },
+    { id: 'sj3', name: 'لغة إنجليزية', sort_order: 30, is_active: true },
+    { id: 'sj4', name: 'علوم', sort_order: 40, is_active: true },
+    { id: 'sj5', name: 'دراسات اجتماعية', sort_order: 50, is_active: true }
+  ];
+
   window.DEMO.interviewQuestions = [
     /* تاب معلمين القرآن */
     { id: 'iq1', track: 'quran', text: 'السن', kind: 'text', sort_order: 10, is_active: true },
@@ -129,7 +138,7 @@ window.DEMO = (function () {
     { id: 'iq6', track: 'quran', text: 'اشتغلت أونلاين قبل كده؟', kind: 'yes_no', sort_order: 60, is_active: true },
     { id: 'iq7', track: 'quran', text: 'سعر الساعة المناسب ليك كام؟', kind: 'text', sort_order: 70, is_active: true },
     /* تاب معلمين المواد */
-    { id: 'is1', track: 'subjects', text: 'المادة اللي بتدرّسها إيه؟', kind: 'text', sort_order: 10, is_active: true },
+    { id: 'is1', track: 'subjects', text: 'المادة اللي بتدرّسها إيه؟', kind: 'subject', sort_order: 10, is_active: true },
     { id: 'is2', track: 'subjects', text: 'مؤهلك الدراسي', kind: 'text', sort_order: 20, is_active: true },
     { id: 'is3', track: 'subjects', text: 'سنين خبرتك في تدريس المادة', kind: 'text', sort_order: 30, is_active: true },
     { id: 'is4', track: 'subjects', text: 'درّست في مجموعة صغيرة أو أونلاين قبل كده؟', kind: 'yes_no', sort_order: 40, is_active: true },

@@ -16,11 +16,46 @@ alter table public.interview_candidates add column if not exists track text not 
 create index if not exists interview_candidates_track_idx on public.interview_candidates(track);
 create index if not exists interview_questions_track_idx on public.interview_questions(track, sort_order);
 
--- 2) الأسئلة الافتراضية لتاب «معلمين المواد» (بتتضاف بس لو التاب فاضية)
+-- 2) نوع سؤال جديد: اختيار من قايمة المواد
+alter table public.interview_questions drop constraint if exists interview_questions_kind_check;
+alter table public.interview_questions add constraint interview_questions_kind_check
+  check (kind in ('yes_no','text','subject'));
+
+-- 3) قايمة المواد (بتتعدل من الإدارة: إضافة/تعديل/حذف/ترتيب)
+create table if not exists public.subjects (
+  id         uuid primary key default gen_random_uuid(),
+  name       text not null,
+  sort_order integer not null default 0,
+  is_active  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create unique index if not exists subjects_name_uniq on public.subjects (lower(name));
+
+alter table public.subjects enable row level security;
+
+drop policy if exists subjects_read on public.subjects;
+create policy subjects_read on public.subjects for select to authenticated using (true);
+
+drop policy if exists subjects_write on public.subjects;
+create policy subjects_write on public.subjects for all to authenticated
+  using (public.is_staff()) with check (public.is_staff());
+
+grant select, insert, update, delete on public.subjects to authenticated;
+
+-- مواد افتراضية (بتتضاف بس لو القايمة فاضية — يقدر يعدلها أو يحذفها)
+insert into public.subjects (name, sort_order)
+select v.name, v.sort_order
+from (values
+  ('رياضيات', 10), ('لغة عربية', 20), ('لغة إنجليزية', 30),
+  ('علوم', 40), ('دراسات اجتماعية', 50)
+) as v(name, sort_order)
+where not exists (select 1 from public.subjects);
+
+-- 4) الأسئلة الافتراضية لتاب «معلمين المواد» (بتتضاف بس لو التاب فاضية)
 insert into public.interview_questions (text, kind, sort_order, track)
 select v.text, v.kind, v.sort_order, 'subjects'
 from (values
-  ('المادة اللي بتدرّسها إيه؟', 'text', 10),
+  ('المادة اللي بتدرّسها إيه؟', 'subject', 10),
   ('مؤهلك الدراسي', 'text', 20),
   ('سنين خبرتك في تدريس المادة', 'text', 30),
   ('درّست في مجموعة صغيرة أو أونلاين قبل كده؟', 'yes_no', 40),
@@ -31,7 +66,7 @@ from (values
 ) as v(text, kind, sort_order)
 where not exists (select 1 from public.interview_questions where track = 'subjects');
 
--- 3) الأسئلة الافتراضية لتاب «معلمين القرآن» (لو التاب فاضية — عادة موجودة من interviews.sql)
+-- 5) الأسئلة الافتراضية لتاب «معلمين القرآن» (لو التاب فاضية — عادة موجودة من interviews.sql)
 insert into public.interview_questions (text, kind, sort_order, track)
 select v.text, v.kind, v.sort_order, 'quran'
 from (values
@@ -49,7 +84,7 @@ from (values
 ) as v(text, kind, sort_order)
 where not exists (select 1 from public.interview_questions where track = 'quran');
 
--- 4) الفورم العام: يرجع أسئلة تاب المرشح بس
+-- 6) الفورم العام: يرجع أسئلة تاب المرشح بس + قايمة المواد
 create or replace function public.interview_public_get(p_token uuid)
 returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -62,13 +97,17 @@ begin
     'applied_at', c.applied_at,
     'track', c.track,
     'welcome', (select interview_welcome from public.settings where id = 1),
+    'subjects', coalesce((
+      select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'sort_order', s.sort_order)
+             order by s.sort_order, s.name)
+      from public.subjects s where s.is_active), '[]'::jsonb),
     'questions', coalesce((
       select jsonb_agg(jsonb_build_object('id', q.id, 'text', q.text, 'kind', q.kind) order by q.sort_order, q.created_at)
       from public.interview_questions q where q.is_active and q.track = c.track), '[]'::jsonb)
   );
 end $$;
 
--- 5) الفورم العام: ما يقبلش إجابة على سؤال من تاب تاني
+-- 7) الفورم العام: ما يقبلش إجابة على سؤال من تاب تاني
 create or replace function public.interview_public_submit(p_token uuid, p_answers jsonb)
 returns void
 language plpgsql security definer set search_path = public, pg_temp as $$

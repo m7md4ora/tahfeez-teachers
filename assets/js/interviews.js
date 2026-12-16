@@ -38,6 +38,23 @@
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   const activeQs = (S, track) => qsOfTrack(S, track).filter((q) => q.is_active !== false);
 
+  /* قايمة المواد اللي سؤال «المادة» بيختار منها */
+  const subjectsOf = (S) => (S.data.subjects || [])
+    .filter((x) => x.is_active !== false)
+    .sort((a, b) => ((Number(a.sort_order) || 0) - (Number(b.sort_order) || 0)) ||
+      String(a.name || '').localeCompare(String(b.name || ''), 'ar'));
+
+  /* حقل المادة: اختيار من القايمة، أو كتابة حرة لو القايمة فاضية */
+  function subjectField(qid, list, cur, placeholder) {
+    const name = 'q:' + qid;
+    if (!list.length) {
+      return '<input class="input" type="text" name="' + esc(name) + '" value="' + esc(cur || '') + '" placeholder="' + esc(placeholder || 'اكتب المادة') + '">';
+    }
+    const opts = list.map((sj) => '<option value="' + esc(sj.name) + '"' +
+      (String(cur || '') === String(sj.name) ? ' selected' : '') + '>' + esc(sj.name) + '</option>').join('');
+    return '<select class="input" name="' + esc(name) + '"><option value="">اختار المادة</option>' + opts + '</select>';
+  }
+
   const answersOf = (S, cid) => (S.data.interviewAnswers || []).filter((a) => a.candidate_id === cid);
   const candidates = (S) => (S.data.interviewCandidates || []).slice()
     .sort((a, b) => String(b.interviewed_at || '').localeCompare(String(a.interviewed_at || '')));
@@ -153,6 +170,10 @@
 
     const qs = qsList.map((q) => {
       const a = valOf(q.id);
+      if (q.kind === 'subject') {
+        return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
+          subjectField(q.id, subjectsOf(S), a.value_text || '', 'اكتب المادة (لسه مفيش قايمة مواد)') + '</div>';
+      }
       if (q.kind === 'text') {
         return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
           '<input class="input" type="text" name="q:' + esc(q.id) + '" value="' + esc(a.value_text || '') + '"></div>';
@@ -226,6 +247,12 @@
   function publicForm(data) {
     if (!data) return publicError('اللينك مش صحيح أو انتهى.');
     const qs = (data.questions || []).map((q) => {
+      if (q.kind === 'subject') {
+        const list = (data.subjects || []).filter((x) => x.is_active !== false)
+          .sort((a, b) => ((Number(a.sort_order) || 0) - (Number(b.sort_order) || 0)));
+        return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
+          subjectField(q.id, list, '', 'اكتب المادة') + '</div>';
+      }
       if (q.kind === 'text') {
         return '<div class="iv-q"><div class="iv-q-text">' + esc(q.text) + '</div>' +
           '<input class="input" type="text" name="q:' + esc(q.id) + '"></div>';
@@ -267,7 +294,7 @@
       .map((q) => {
         const a = ans.find((x) => x.question_id === q.id);
         if (!a) return '';
-        const v = q.kind === 'text' ? (a.value_text || '')
+        const v = (q.kind === 'text' || q.kind === 'subject') ? (a.value_text || '')
           : (a.value_bool === true ? 'نعم' : a.value_bool === false ? 'لا' : '');
         if (!v) return '';
         return '<div class="iv-ans"><span class="iv-ans-q">' + esc(q.text) + '</span><span class="iv-ans-v">' + esc(v) + '</span></div>';
@@ -301,7 +328,7 @@
           c.applied_at ? 'نعم' : 'لا', c.notes || ''];
         qs.forEach((q) => {
           const a = ans.find((x) => x.question_id === q.id) || {};
-          line.push(q.kind === 'text' ? (a.value_text || '')
+          line.push((q.kind === 'text' || q.kind === 'subject') ? (a.value_text || '')
             : (a.value_bool === true ? 'نعم' : a.value_bool === false ? 'لا' : ''));
         });
         line.push('');
@@ -329,7 +356,7 @@
     const rows = qs.map((q, i) =>
       '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(q.text) +
       (q.is_active === false ? ' <span class="badge mut">موقوف</span>' : '') + '</div>' +
-      '<div class="crit-meta">' + (q.kind === 'text' ? 'إجابة مكتوبة' : 'نعم / لا') +
+      '<div class="crit-meta">' + (q.kind === 'text' ? 'إجابة مكتوبة' : (q.kind === 'subject' ? 'اختيار من قايمة المواد' : 'نعم / لا')) +
       ' · الترتيب ' + U.num(q.sort_order, 0) + '</div></div>' +
       '<div class="crit-actions">' +
       '<button class="iconbtn" data-action="iv-q-up" data-id="' + esc(q.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="تحريك لأعلى" title="تحريك لأعلى">' + I('up') + '</button>' +
@@ -342,6 +369,24 @@
       '<button class="iv-tab' + (track === k ? ' active' : '') + '" data-action="iv-q-track" data-track="' + k + '">' +
       esc(trackLabel(k)) + '<span class="iv-count">' + U.int(qsOfTrack(S, k).length) + '</span></button>').join('');
 
+    const subj = subjectsOf(S);
+    const subjRows = subj.map((sj, i) =>
+      '<div class="crit-row"><div class="list-main"><div class="crit-name">' + esc(sj.name) + '</div>' +
+      '<div class="crit-meta">الترتيب ' + U.num(sj.sort_order, 0) + '</div></div>' +
+      '<div class="crit-actions">' +
+      '<button class="iconbtn" data-action="subj-up" data-id="' + esc(sj.id) + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="تحريك لأعلى" title="تحريك لأعلى">' + I('up') + '</button>' +
+      '<button class="iconbtn" data-action="subj-down" data-id="' + esc(sj.id) + '"' + (i === subj.length - 1 ? ' disabled' : '') + ' aria-label="تحريك لأسفل" title="تحريك لأسفل">' + I('down') + '</button>' +
+      '<button class="iconbtn" data-action="subj-edit" data-id="' + esc(sj.id) + '" aria-label="تعديل" title="تعديل">' + I('edit') + '</button>' +
+      '<button class="iconbtn danger" data-action="subj-del" data-id="' + esc(sj.id) + '" aria-label="حذف" title="حذف">' + I('trash') + '</button>' +
+      '</div></div>').join('');
+
+    const subjectsCard = '<div class="card mb16"><div class="card-head"><h3>' + I('book') + 'قايمة المواد</h3><span class="spacer"></span>' +
+      '<span class="small muted">' + U.int(subj.length) + ' مادة</span></div>' +
+      '<div class="card-body tight">' + (subjRows || emptyState('list', 'مفيش مواد لسه', 'ضيف أول مادة، وسؤال «المادة» هيبقى اختيار منها.', '')) + '</div>' +
+      '<div class="card-body" style="border-top:1px solid #E6ECF3"><div class="row">' +
+      '<button class="btn sm" data-action="subj-add">' + I('plus') + 'مادة جديدة</button>' +
+      '<span class="small muted">سؤال «المادة» في تاب المواد بيختار من القايمة دي، ولو فاضية بيبقى كتابة حرة.</span></div></div></div>';
+
     return '<div class="card mb16"><div class="card-head"><h3>' + I('clipboard') + 'أسئلة الانترفيو</h3><span class="spacer"></span>' +
       '<span class="small muted">' + U.int(qs.length) + ' سؤال</span></div>' +
       '<div class="card-body" style="padding-bottom:0"><div class="iv-tabs">' + qTabs + '</div></div>' +
@@ -349,6 +394,7 @@
       '<div class="card-body" style="border-top:1px solid #E6ECF3"><div class="row">' +
       '<button class="btn sm" data-action="iv-q-add">' + I('plus') + 'سؤال جديد في ' + esc(trackLabel(track)) + '</button>' +
       '<span class="small muted">الترتيب بيتحفظ لوحده مع كل تحريك.</span></div></div></div>' +
+      subjectsCard +
 
       '<div class="card mb16"><div class="card-head"><h3>' + I('mail') + 'رسالة الواتساب</h3></div><div class="card-body">' +
       '<div class="small muted" style="margin-bottom:8px">النص اللي بيتبعت للمرشح المقبول، ولينك الفورم بيتضاف تلقائيًا في آخر الرسالة.</div>' +
@@ -422,6 +468,64 @@
       location.hash = '#/settings';
       return true;
     }
+    if (a === 'subj-up' || a === 'subj-down') {
+      const arr = subjectsOf(S).slice();
+      const i = arr.findIndex((x) => x.id === el.dataset.id);
+      const j = a === 'subj-up' ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= arr.length) return true;
+      arr.splice(j, 0, arr.splice(i, 1)[0]);
+      (async () => {
+        try {
+          for (let k = 0; k < arr.length; k++) {
+            const sj = arr[k];
+            const order = (k + 1) * 10;
+            if (Number(sj.sort_order || 0) === order) continue;
+            await Store.saveSubject({ id: sj.id, name: sj.name, sort_order: order, is_active: sj.is_active !== false });
+          }
+          await window.App.refresh();
+          U.toast('تم حفظ الترتيب', 'ok');
+        } catch (e) { U.toast(e.message || 'تعذّر حفظ الترتيب', 'err'); }
+      })();
+      return true;
+    }
+    if (a === 'subj-add' || a === 'subj-edit') {
+      const sj = a === 'subj-edit' ? subjectsOf(S).find((x) => x.id === el.dataset.id) : null;
+      U.modal({
+        title: sj ? 'تعديل المادة' : 'مادة جديدة',
+        body: '<form id="subj-form" data-id="' + esc(sj ? sj.id : '') + '">' +
+          U.field('اسم المادة *', U.input('name', sj ? sj.name : '', 'required placeholder="مثال: رياضيات"')) +
+          U.field('الترتيب', U.input('sort_order', sj ? sj.sort_order : (subjectsOf(S).length + 1) * 10, 'type="number" min="0" step="10"')) +
+          '<div class="field"><label style="display:flex;gap:8px;align-items:center;font-weight:600">' +
+          '<input type="checkbox" name="is_active" ' + (!sj || sj.is_active !== false ? 'checked' : '') + '> المادة مفعّلة</label></div>' +
+          '</form>',
+        footer: '<button class="btn" type="button" data-submit="subj">حفظ</button>' +
+          '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
+      });
+      const back = document.querySelector('.modal-back');
+      back.querySelector('[data-submit="subj"]').addEventListener('click', async () => {
+        const f = document.getElementById('subj-form');
+        const fd = new FormData(f);
+        const payload = {
+          name: String(fd.get('name') || '').trim(),
+          sort_order: Number(fd.get('sort_order') || 0),
+          is_active: fd.get('is_active') === 'on',
+          id: f.dataset.id || undefined
+        };
+        if (!payload.name) { U.toast('اكتب اسم المادة', 'err'); return; }
+        try { await Store.saveSubject(payload); U.closeModal(); U.toast('تم الحفظ', 'ok'); await window.App.refresh(); }
+        catch (e) { U.toast(e.message || 'تعذّر الحفظ', 'err'); }
+      });
+      return true;
+    }
+    if (a === 'subj-del') {
+      (async () => {
+        const ok = await U.confirm('حذف المادة من القايمة؟ الإجابات القديمة مش هتتأثر.', { yes: 'حذف' });
+        if (!ok) return;
+        try { await Store.deleteSubject(el.dataset.id); U.toast('تم الحذف', 'ok'); await window.App.refresh(); }
+        catch (e) { U.toast(e.message || 'تعذّر الحذف', 'err'); }
+      })();
+      return true;
+    }
     if (a === 'iv-q-add' || a === 'iv-q-edit') {
       const q = a === 'iv-q-edit' ? (S.data.interviewQuestions || []).find((x) => x.id === el.dataset.id) : null;
       const qTrack = q ? trackOf(q) : (S.ivQTrack || 'quran');
@@ -436,7 +540,8 @@
           ], qTrack)) +
           U.field('نوع الإجابة', U.select('kind', [
             { value: 'yes_no', label: 'نعم / لا' },
-            { value: 'text', label: 'إجابة مكتوبة' }
+            { value: 'text', label: 'إجابة مكتوبة' },
+            { value: 'subject', label: 'اختيار من قايمة المواد' }
           ], q ? q.kind : 'yes_no')) +
           '</div>' +
           U.field('الترتيب', U.input('sort_order', q ? q.sort_order : (qsOfTrack(S, qTrack).length + 1) * 10, 'type="number" min="0" step="10"')) +
@@ -484,7 +589,7 @@
         const qid = k.slice(2);
         const q = (window.App.state().data.interviewQuestions || []).find((x) => x.id === qid);
         if (!q) return;
-        if (q.kind === 'text') answers.push({ question_id: qid, value_text: String(v || '') });
+        if (q.kind === 'text' || q.kind === 'subject') answers.push({ question_id: qid, value_text: String(v || '') });
         else if (v === 'yes' || v === 'no') answers.push({ question_id: qid, value_bool: v === 'yes' });
       });
       const payload = {

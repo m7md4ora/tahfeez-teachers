@@ -49,6 +49,7 @@
     'add-criterion', 'edit-criterion', 'delete-criterion',
     'add-account', 'delete-account', 'toggle-account', 'reset-account',
     'iv-del', 'iv-q-add', 'iv-q-edit', 'iv-q-del', 'iv-q-up', 'iv-q-down',
+    'subj-add', 'subj-edit', 'subj-del', 'subj-up', 'subj-down',
     'logout'
   ];
   const READONLY_MSG = 'العرض العام للقراءة فقط — سجّل الدخول عشان تعدّل.';
@@ -78,6 +79,7 @@
       'saveSettings', 'saveTeacher', 'deleteTeacher', 'saveTeacherCriteria',
       'saveCriterion', 'deleteCriterion', 'savePeriod', 'deletePeriod',
       'saveEvaluation', 'saveInterviewQuestion', 'deleteInterviewQuestion',
+      'saveSubject', 'deleteSubject',
       'deleteCandidate'
     ].forEach((k) => {
       if (typeof Store[k] === 'function') {
