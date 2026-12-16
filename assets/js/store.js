@@ -159,7 +159,7 @@
     async loadPublic() {
       const sb = this.sb;
       if (!sb) throw err('لا يوجد اتصال بقاعدة البيانات.');
-      const [st, te, cr, pe, ev, tc, iq, ic, ia] = await Promise.all([
+      const [st, te, cr, pe, ev, tc, iq, ic, ia, su] = await Promise.all([
         sb.from('settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('teachers').select('*').order('full_name'),
         sb.from('criteria').select('*').order('sort_order'),
@@ -168,7 +168,8 @@
         sb.from('teacher_criteria').select('*'),
         sb.from('interview_questions').select('*').order('sort_order'),
         sb.from('interview_candidates').select('*').order('created_at', { ascending: false }),
-        sb.from('interview_answers').select('*')
+        sb.from('interview_answers').select('*'),
+        sb.from('subjects').select('*').order('sort_order')
       ]);
       wrap(st.error, 'تعذّر تحميل الإعدادات');
       wrap(te.error, 'تعذّر تحميل بيانات المعلمين');
@@ -179,6 +180,7 @@
       wrap(iq.error, 'تعذّر تحميل أسئلة الانترفيو');
       wrap(ic.error, 'تعذّر تحميل المرشحين');
       wrap(ia.error, 'تعذّر تحميل إجابات الانترفيو');
+      wrap(su.error, 'تعذّر تحميل قايمة المواد');
       return {
         accounts: [],
         settings: st.data || { id: 1, academy_name: '', passing_score: 70, ranking_method: 'percentage' },
@@ -189,7 +191,8 @@
         evaluations: ev.data || [],
         interviewQuestions: iq.data || [],
         interviewCandidates: ic.data || [],
-        interviewAnswers: ia.data || []
+        interviewAnswers: ia.data || [],
+        subjects: su.data || []
       };
     },
 
@@ -197,7 +200,7 @@
       if (this.mode === 'demo') return clone(this._demo);
 
       const sb = this.sb;
-      const [st, te, cr, pe, ev, tc, iq, ic, ia] = await Promise.all([
+      const [st, te, cr, pe, ev, tc, iq, ic, ia, su] = await Promise.all([
         sb.from('settings').select('*').eq('id', 1).maybeSingle(),
         sb.from('teachers').select('*').order('full_name'),
         sb.from('criteria').select('*').order('sort_order'),
@@ -206,7 +209,8 @@
         sb.from('teacher_criteria').select('*'),
         sb.from('interview_questions').select('*').order('sort_order'),
         sb.from('interview_candidates').select('*').order('created_at', { ascending: false }),
-        sb.from('interview_answers').select('*')
+        sb.from('interview_answers').select('*'),
+        sb.from('subjects').select('*').order('sort_order')
       ]);
       wrap(st.error, 'تعذّر تحميل الإعدادات');
       wrap(te.error, 'تعذّر تحميل بيانات المعلمين');
@@ -217,6 +221,7 @@
       wrap(iq.error, 'تعذّر تحميل أسئلة الانترفيو');
       wrap(ic.error, 'تعذّر تحميل المرشحين');
       wrap(ia.error, 'تعذّر تحميل إجابات الانترفيو');
+      wrap(su.error, 'تعذّر تحميل قايمة المواد');
 
       const accounts = this.isAdmin() ? await this.listAccounts() : [];
 
@@ -230,6 +235,7 @@
         interviewQuestions: iq.data || [],
         interviewCandidates: ic.data || [],
         interviewAnswers: ia.data || [],
+        subjects: su.data || [],
         evaluations: (ev.data || []).map((e) => ({
           id: e.id,
           teacher_id: e.teacher_id,
@@ -356,7 +362,8 @@
     async saveInterviewQuestion(q) {
       const payload = {
         text: q.text, kind: q.kind || 'yes_no',
-        sort_order: Number(q.sort_order) || 0, is_active: q.is_active !== false
+        sort_order: Number(q.sort_order) || 0, is_active: q.is_active !== false,
+        track: q.track || 'quran'
       };
       if (this.mode === 'demo') {
         if (q.id) {
@@ -387,11 +394,54 @@
       wrap(error, 'تعذّر حذف السؤال');
     },
 
+    /* ---------------- قايمة المواد ---------------- */
+    async saveSubject(sj) {
+      const payload = {
+        name: String(sj.name || '').trim(),
+        sort_order: Number(sj.sort_order) || 0,
+        is_active: sj.is_active !== false
+      };
+      const fail = (error, msg) => {
+        if (error && (error.code === '23505' || /duplicate|unique/i.test(error.message || ''))) {
+          throw err('المادة دي موجودة بالفعل');
+        }
+        wrap(error, msg);
+      };
+      if (this.mode === 'demo') {
+        this._demo.subjects = this._demo.subjects || [];
+        if (sj.id) {
+          const row = this._demo.subjects.find((x) => x.id === sj.id);
+          if (row) Object.assign(row, payload);
+        } else {
+          payload.id = 'sj' + Date.now();
+          this._demo.subjects.push(payload);
+        }
+        return;
+      }
+      if (sj.id) {
+        const { error } = await this.sb.from('subjects').update(payload).eq('id', sj.id);
+        fail(error, 'تعذّر حفظ المادة');
+      } else {
+        const { error } = await this.sb.from('subjects').insert(payload);
+        fail(error, 'تعذّر إضافة المادة');
+      }
+    },
+
+    async deleteSubject(id) {
+      if (this.mode === 'demo') {
+        this._demo.subjects = (this._demo.subjects || []).filter((x) => x.id !== id);
+        return;
+      }
+      const { error } = await this.sb.from('subjects').delete().eq('id', id);
+      wrap(error, 'تعذّر حذف المادة');
+    },
+
     async saveCandidate(c) {
       const payload = {
         full_name: c.full_name, phone: c.phone,
         interviewed_at: c.interviewed_at || null,
-        status: c.status || 'pending', notes: c.notes || null
+        status: c.status || 'pending', notes: c.notes || null,
+        track: c.track || 'quran'
       };
       if (this.mode === 'demo') {
         let id = c.id;

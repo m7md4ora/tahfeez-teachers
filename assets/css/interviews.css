@@ -47,6 +47,37 @@
 }
 .iv-tab.active .iv-count { background: #14A085; color: #fff; }
 
+/* التاب الرئيسية: معلمين القرآن / معلمين المواد */
+.iv-tabs.tracks {
+  background: #fff;
+  border: 1px solid #DDE6F0;
+  padding: 4px;
+  gap: 6px;
+}
+.iv-ttab {
+  flex: 1 1 0;
+  border: 0;
+  background: transparent;
+  color: #56708A;
+  font: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 11px 14px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s, color .15s;
+}
+.iv-ttab .ico-svg { width: 18px; height: 18px; }
+.iv-ttab.active { background: #0B1F33; color: #fff; }
+.iv-ttab.active .iv-count { background: #14A085; color: #fff; }
+.iconbtn:disabled { opacity: .3; cursor: default; }
+.iconbtn:disabled:hover { background: var(--surface); color: var(--ink-500); border-color: var(--line); }
+
 /* جدول المرشحين: صف واحد لكل معلم */
 .iv-table { background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
 .iv-thead,
