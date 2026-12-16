@@ -602,6 +602,9 @@
       };
       if (!payload.full_name) { U.toast('اكتب اسم المرشح', 'err'); return true; }
       if (!payload.phone) { U.toast('اكتب رقم التليفون', 'err'); return true; }
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn && submitBtn.disabled) return true;
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'جارٍ الحفظ…'; }
       (async () => {
         try {
           const id = await Store.saveCandidate(payload);
@@ -609,7 +612,11 @@
           await window.App.refresh();
           location.hash = payload.id ? ('#/interviews/' + (payload.track || 'quran')) : ('#/interview/' + id);
           if (!payload.id) window.App.render();
-        } catch (err) { U.toast(err.message || 'تعذّر الحفظ', 'err'); }
+        } catch (err) {
+          U.toast(err.message || 'تعذّر الحفظ', 'err');
+        } finally {
+          if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'حفظ'; }
+        }
       })();
       return true;
     }
