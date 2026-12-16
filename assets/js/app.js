@@ -528,20 +528,30 @@
         '<button class="btn ghost" type="button" data-modal-close>إلغاء</button>'
     });
     const back = document.querySelector('.modal-back');
-    back.querySelector('[data-submit="teacher"]').addEventListener('click', async () => {
+    const saveBtn = back.querySelector('[data-submit="teacher"]');
+    saveBtn.addEventListener('click', async () => {
+      if (saveBtn.disabled) return;
       const form = document.getElementById('teacher-form');
       const payload = Object.fromEntries(new FormData(form).entries());
       if (!String(payload.full_name || '').trim()) { U.toast('الاسم مطلوب', 'err'); return; }
       payload.id = isEdit ? t.id : undefined;
       const picks = [...form.querySelectorAll('input[name^="crit:"]')]
         .map((i) => ({ criterion_id: i.name.slice(5), is_enabled: i.checked }));
+      const label = saveBtn.textContent;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'جارٍ الحفظ…';
       try {
         await Store.saveTeacher(payload);
         if (isEdit && picks.length) await Store.saveTeacherCriteria(t.id, picks);
         U.closeModal();
         U.toast(isEdit ? 'تم حفظ التعديلات' : 'تمت إضافة المعلم', 'ok');
         await refresh();
-      } catch (e) { U.toast(e.message || 'تعذّر الحفظ', 'err'); }
+      } catch (e) {
+        U.toast(e.message || 'تعذّر الحفظ', 'err');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = label;
+      }
     });
   }
 
@@ -1029,6 +1039,25 @@
     publicName: function () { return PUBLIC_NAME; }
   };
   window.addEventListener('hashchange', () => { if (!S.booting && S.data) render(); });
+
+  /* الجلسة انتهت والتجديد فشل: رسالة واحدة + رجوع لشاشة الدخول */
+  let sessionExpiredHandled = false;
+  window.addEventListener('app:session-expired', () => {
+    if (sessionExpiredHandled) return;
+    sessionExpiredHandled = true;
+    U.toast(Store.SESSION_MSG || 'انتهت الجلسة — سجّل دخول تاني.', 'err');
+    setTimeout(async () => {
+      try { await Store.signOut(); } catch (e) {}
+      S.data = null;
+      S.search = '';
+      S.statusFilter = 'all';
+      S.booting = false;
+      U.closeModal();
+      renderAuth(Store.SESSION_MSG || 'انتهت الجلسة — سجّل دخول تاني.');
+      sessionExpiredHandled = false;
+    }, 1200);
+  });
+
   document.addEventListener('DOMContentLoaded', boot);
   if (document.readyState !== 'loading') boot();
 })();

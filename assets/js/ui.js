@@ -47,13 +47,21 @@
       return { open: 'مفتوحة', closed: 'مغلقة', planned: 'قادمة' }[p] || p || '—';
     },
 
+    _lastToast: { msg: '', at: 0 },
     toast(msg, kind) {
+      const now = Date.now();
+      const key = String(msg || '');
+      /* رسالة واحدة لكل عملية: نفس النص خلال 4 ثواني ميتكررش */
+      if (key && this._lastToast.msg === key && now - this._lastToast.at < 4000) return;
+      this._lastToast = { msg: key, at: now };
       let wrap = document.querySelector('.toast-wrap');
       if (!wrap) {
         wrap = document.createElement('div');
         wrap.className = 'toast-wrap';
         document.body.appendChild(wrap);
       }
+      const shown = wrap.querySelectorAll('.toast');
+      if (shown.length >= 3) shown[0].remove();
       const el = document.createElement('div');
       el.className = 'toast ' + (kind || '');
       el.textContent = msg;

@@ -33,8 +33,24 @@
     return 'تعذّر تنفيذ العملية — ' + raw;
   }
 
+  const SESSION_MSG = 'انتهت الجلسة — سجّل دخول تاني.';
+
+  /* أخطاء انتهاء/بطلان التوكن */
+  function isAuthError(error) {
+    if (!error) return false;
+    const code = String(error.code || '');
+    const msg = String(error.message || '').toLowerCase();
+    if (code === '401' || code === 'PGRST301' || code === 'PGRST303') return true;
+    if (msg.indexOf('jwt') >= 0) return true;
+    if (msg.indexOf('expired') >= 0) return true;
+    if (msg.indexOf('invalid claim') >= 0) return true;
+    if (msg.indexOf('refresh token') >= 0) return true;
+    return false;
+  }
+
   function wrap(error, fallback) {
     if (!error) return;
+    if (isAuthError(error)) throw err(SESSION_MSG);
     const msg = (error.message || '').trim();
     throw err(fallback + (msg ? ' — ' + msg : ''));
   }
@@ -55,8 +71,49 @@
     connect() {
       if (!this.isConfigured()) throw err('لم يتم ربط قاعدة البيانات بعد (إعدادات الاتصال ناقصة).');
       if (!window.supabase) throw err('مكتبة الاتصال بقاعدة البيانات لم تُحمَّل.');
+      const self = this;
+      const baseFetch = window.fetch.bind(window);
+      let refreshing = null;
+      let deadNotified = false;
+
+      /* تجديد الجلسة مرة واحدة بس مهما اتبعتت طلبات كتير في نفس اللحظة */
+      const refreshOnce = () => {
+        if (!refreshing) {
+          refreshing = (async () => {
+            try {
+              const r = await self.sb.auth.refreshSession();
+              return !r.error && !!(r.data && r.data.session);
+            } catch (e) { return false; }
+          })().then((ok) => { refreshing = null; return ok; });
+        }
+        return refreshing;
+      };
+
+      const notifyDead = () => {
+        if (deadNotified) return;
+        deadNotified = true;
+        try { window.dispatchEvent(new CustomEvent('app:session-expired')); } catch (e) {}
+        setTimeout(() => { deadNotified = false; }, 10000);
+      };
+
       this.sb = window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, {
-        auth: { persistSession: true, autoRefreshToken: true }
+        auth: { persistSession: true, autoRefreshToken: true },
+        global: {
+          /* أي طلب بيرجع 401: نجدّد التوكن ونعيد الطلب مرة واحدة،
+             ولو التجديد فشل بنبلّغ التطبيق إن الجلسة انتهت (رسالة واحدة). */
+          fetch: async (input, init) => {
+            const url = typeof input === 'string' ? input : ((input && input.url) || '');
+            const isTokenCall = url.indexOf('/auth/v1/token') >= 0;
+            const retryable = (typeof Request !== 'undefined' && input instanceof Request) ? input.clone() : null;
+            let res = await baseFetch(input, init);
+            if (res.status === 401 && !isTokenCall) {
+              const ok = await refreshOnce();
+              if (ok) res = await baseFetch(retryable || input, init);
+              if (res.status === 401) notifyDead();
+            }
+            return res;
+          }
+        }
       });
       return this.sb;
     },
@@ -629,5 +686,7 @@
     }
   };
 
+  Store.SESSION_MSG = SESSION_MSG;
+  Store.isAuthError = isAuthError;
   window.Store = Store;
 })();
